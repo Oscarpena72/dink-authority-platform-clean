@@ -1,4 +1,11 @@
-const CACHE_NAME = 'dink-authority-v5';
+// OneSignal service worker integration (must be first)
+try {
+  importScripts('https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js');
+} catch (e) {
+  // OneSignal CDN unavailable — push still works, notifications delayed until next SW update
+}
+
+const CACHE_NAME = 'dink-authority-v6';
 const OFFLINE_URL = '/offline.html';
 
 // Install — pre-cache only the offline page

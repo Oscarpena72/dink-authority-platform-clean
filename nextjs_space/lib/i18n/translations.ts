@@ -183,6 +183,14 @@ const translations = {
   'cookie.marketing': { en: 'Marketing Cookies', es: 'Cookies de Marketing', pt: 'Cookies de Marketing' },
   'cookie.marketingDesc': { en: 'Used to deliver personalized advertisements.', es: 'Se usan para mostrar anuncios personalizados.', pt: 'Usados para exibir anúncios personalizados.' },
   'cookie.savePreferences': { en: 'Save Preferences', es: 'Guardar Preferencias', pt: 'Salvar Preferências' },
+  'cookie.pushNotifications': { en: 'Push Notifications', es: 'Notificaciones Push', pt: 'Notificações Push' },
+  'cookie.pushNotificationsDesc': { en: 'Receive breaking news and tournament alerts directly in your browser.', es: 'Recibe noticias de última hora y alertas de torneos directamente en tu navegador.', pt: 'Receba notícias de última hora e alertas de torneios diretamente no seu navegador.' },
+
+  // Push notification banner (standalone — returning visitors, push not yet subscribed)
+  'push.bannerTitle': { en: 'Never miss a match 🏓', es: '¡No te pierdas ningún partido! 🏓', pt: 'Nunca perca uma partida 🏓' },
+  'push.bannerDesc': { en: 'Enable push notifications to get breaking pickleball news and tournament alerts instantly.', es: 'Activa las notificaciones push para recibir noticias de pickleball y alertas de torneos al instante.', pt: 'Ative as notificações push para receber notícias de pickleball e alertas de torneios instantaneamente.' },
+  'push.subscribe': { en: 'Subscribe', es: 'Suscribirse', pt: 'Inscrever-se' },
+  'push.later': { en: 'Later', es: 'Después', pt: 'Depois' },
 
   // Shop
   'nav.tips': { en: 'Tips', es: 'Tips', pt: 'Dicas' },
