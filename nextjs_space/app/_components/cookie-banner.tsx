@@ -13,6 +13,7 @@
  *  - Session dismiss:  sessionStorage push_dismissed_session = '1'           → hide this session, show next visit
  */
 import React, { useState, useEffect, useCallback } from 'react';
+import Image from 'next/image';
 import { Cookie, ChevronDown, ChevronUp, Shield, BarChart3, Megaphone, Bell } from 'lucide-react';
 import { useLanguage } from '@/lib/i18n/language-context';
 
@@ -182,7 +183,13 @@ export default function CookieBanner() {
         <div className="max-w-[1400px] mx-auto p-4 md:p-6">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div className="flex items-start gap-3 flex-1">
-              <Bell size={22} className="text-brand-neon flex-shrink-0 mt-0.5" />
+              <Image
+                src="/pickleball-icon.png"
+                width={28}
+                height={28}
+                alt="pickleball"
+                className="flex-shrink-0 mt-0.5"
+              />
               <div>
                 <p className="text-white text-sm font-semibold mb-1">
                   {t('push.bannerTitle')}

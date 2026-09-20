@@ -187,7 +187,7 @@ const translations = {
   'cookie.pushNotificationsDesc': { en: 'Receive breaking news and tournament alerts directly in your browser.', es: 'Recibe noticias de última hora y alertas de torneos directamente en tu navegador.', pt: 'Receba notícias de última hora e alertas de torneios diretamente no seu navegador.' },
 
   // Push notification banner (standalone — returning visitors, push not yet subscribed)
-  'push.bannerTitle': { en: 'Never miss a match 🏓', es: '¡No te pierdas ningún partido! 🏓', pt: 'Nunca perca uma partida 🏓' },
+  'push.bannerTitle': { en: "Don't miss the latest news from the world of pickleball", es: 'No te pierdas las últimas noticias del mundo del pickleball', pt: 'Não perca as últimas notícias do mundo do pickleball' },
   'push.bannerDesc': { en: 'Enable push notifications to get breaking pickleball news and tournament alerts instantly.', es: 'Activa las notificaciones push para recibir noticias de pickleball y alertas de torneos al instante.', pt: 'Ative as notificações push para receber notícias de pickleball e alertas de torneios instantaneamente.' },
   'push.subscribe': { en: 'Subscribe', es: 'Suscribirse', pt: 'Inscrever-se' },
   'push.later': { en: 'Later', es: 'Después', pt: 'Depois' },
