@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth-options';
+import { sendPushNotification } from '@/lib/onesignal-notify';
 
 export async function GET(request: Request, { params }: { params: { id: string } }) {
   try {
@@ -60,6 +61,27 @@ export async function PUT(request: Request, { params }: { params: { id: string }
         publishedAt: body?.publishedAt ? new Date(body.publishedAt) : (body?.status === 'published' && !existing?.publishedAt ? new Date() : existing?.publishedAt),
       },
     });
+
+    // ── Auto push notification ────────────────────────────────────────────────
+    // Fire when the article transitions to "published" for the first time.
+    // Condition: new status is "published" AND previous status was NOT "published".
+    // This prevents re-sending if an already-published article is edited again.
+    const justPublished =
+      body?.status === 'published' && existing?.status !== 'published';
+
+    if (justPublished) {
+      const slug = article.slug ?? existing?.slug ?? '';
+      // Fire-and-forget — do not await; article response must not be delayed
+      sendPushNotification({
+        title: article.title ?? existing?.title ?? 'New article',
+        excerpt: article.excerpt ?? existing?.excerpt,
+        url: `/articles/${slug}`,
+        imageUrl: article.imageUrl ?? existing?.imageUrl,
+        locale: article.locale ?? existing?.locale ?? 'en',
+      }).catch((err) => console.error('[OneSignal] Unhandled push error:', err));
+    }
+    // ─────────────────────────────────────────────────────────────────────────
+
     return NextResponse.json(article);
   } catch (error: any) {
     console.error('Article update error:', error?.message, error?.code, error?.meta);
