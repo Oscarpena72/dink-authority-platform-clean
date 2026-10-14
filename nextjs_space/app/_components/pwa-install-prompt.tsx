@@ -38,7 +38,17 @@ export default function PWAInstallPrompt() {
       setTimeout(() => setShowBanner(true), 2000);
     };
     window.addEventListener('beforeinstallprompt', handler);
-    return () => window.removeEventListener('beforeinstallprompt', handler);
+
+    // Track actual PWA install event (fires on Chrome Android/Desktop/Edge after user accepts)
+    const onInstalled = () => {
+      fetch('/api/pwa-install', { method: 'POST' }).catch(() => {/* silent */});
+    };
+    window.addEventListener('appinstalled', onInstalled);
+
+    return () => {
+      window.removeEventListener('beforeinstallprompt', handler);
+      window.removeEventListener('appinstalled', onInstalled);
+    };
   }, []);
 
   const handleInstall = async () => {

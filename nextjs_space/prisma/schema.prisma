@@ -1,7 +1,7 @@
 generator client {
     provider = "prisma-client-js"
     binaryTargets = ["native", "linux-musl-arm64-openssl-3.0.x"]
-    output = "/home/ubuntu/dink_authority_magazine/nextjs_space/node_modules/.prisma/client"
+    output = "/home/ubuntu/dink-authority/nextjs_space/node_modules/.prisma/client"
 }
 
 datasource db {
@@ -457,4 +457,18 @@ model SmsContact {
 
   @@index([isActive])
   @@index([createdAt])
+}
+model PwaInstall {
+  id        String   @id @default(cuid())
+  country   String?
+  region    String?
+  city      String?
+  platform  String?
+  browser   String?
+  userAgent String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([country])
+  @@index([platform])
 }

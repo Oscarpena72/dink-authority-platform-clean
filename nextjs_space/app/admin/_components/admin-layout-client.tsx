@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation';
 import { signOut } from 'next-auth/react';
 import {
   LayoutDashboard, FileText, Calendar, Image as ImageIcon,
-  Mail, Settings, LogOut, Menu, X, Home, ChevronRight, Trophy, BookOpen, Users, ShoppingBag, Megaphone, Globe, MonitorPlay, Handshake, Shield, Info, MessageSquare, TrendingUp, Cookie
+  Mail, Settings, LogOut, Menu, X, Home, ChevronRight, Trophy, BookOpen, Users, ShoppingBag, Megaphone, Globe, MonitorPlay, Handshake, Shield, Info, MessageSquare, TrendingUp, Cookie, BarChart2
 } from 'lucide-react';
 import { canAccess, ROLE_LABELS, type Role } from '@/lib/roles';
 
@@ -29,6 +29,7 @@ const NAV_ITEMS = [
   { label: 'Contacts', href: '/admin/contacts', icon: MessageSquare },
   { label: 'Leads & CRM', href: '/admin/leads', icon: TrendingUp },
   { label: 'Consent', href: '/admin/consent', icon: Cookie },
+  { label: 'App Analytics', href: '/admin/app-analytics', icon: BarChart2 },
   { label: 'Users', href: '/admin/users', icon: Shield },
   { label: 'Settings', href: '/admin/settings', icon: Settings },
 ];
