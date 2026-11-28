@@ -1,0 +1,110 @@
+/**
+ * DINK MUSIC — listener identity & helpers (server-side only).
+ *
+ * The listener is identified by a SIGNED, httpOnly cookie that is completely
+ * separate from the magazine's NextAuth session cookie. We never touch
+ * next-auth.session-token, authOptions, User/Account/Session. A registered
+ * listener stays anonymous to the magazine; an admin's session is unaffected.
+ *
+ * Secrets: reuse NEXTAUTH_SECRET as the HMAC key (no new secret is introduced).
+ */
+import crypto from 'crypto';
+
+export const LISTENER_COOKIE = 'dink_music_listener';
+export const LISTENER_COOKIE_MAX_AGE = 60 * 60 * 24 * 365; // 1 year
+
+function hmacKey(): string {
+  // Reuse the existing app secret; fall back to a constant only in local dev.
+  return process.env.NEXTAUTH_SECRET || 'dink-music-dev-secret';
+}
+
+function b64url(input: Buffer | string): string {
+  return Buffer.from(input)
+    .toString('base64')
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '');
+}
+
+function b64urlDecode(input: string): Buffer {
+  const pad = input.length % 4 === 0 ? '' : '='.repeat(4 - (input.length % 4));
+  return Buffer.from(input.replace(/-/g, '+').replace(/_/g, '/') + pad, 'base64');
+}
+
+export interface ListenerCookiePayload {
+  id: string;
+  email: string;
+}
+
+/** Produce a tamper-proof cookie value: base64url(payload).hmac */
+export function signListenerCookie(payload: ListenerCookiePayload): string {
+  const body = b64url(JSON.stringify(payload));
+  const sig = crypto.createHmac('sha256', hmacKey()).update(body).digest();
+  return `${body}.${b64url(sig)}`;
+}
+
+/** Verify + parse a cookie value. Returns null if missing/tampered. */
+export function verifyListenerCookie(value: string | undefined | null): ListenerCookiePayload | null {
+  if (!value || !value.includes('.')) return null;
+  const [body, sig] = value.split('.');
+  if (!body || !sig) return null;
+  const expected = crypto.createHmac('sha256', hmacKey()).update(body).digest();
+  let provided: Buffer;
+  try {
+    provided = b64urlDecode(sig);
+  } catch {
+    return null;
+  }
+  if (expected.length !== provided.length || !crypto.timingSafeEqual(expected, provided)) {
+    return null;
+  }
+  try {
+    const parsed = JSON.parse(b64urlDecode(body).toString('utf8'));
+    if (parsed && typeof parsed.id === 'string' && typeof parsed.email === 'string') {
+      return parsed as ListenerCookiePayload;
+    }
+  } catch {
+    /* ignore */
+  }
+  return null;
+}
+
+/* ───── Email verification tokens (DINK MUSIC own mechanism) ───── */
+
+/** A long random one-time token (raw value is sent to the user, never stored). */
+export function generateVerifyToken(): string {
+  return crypto.randomBytes(32).toString('hex');
+}
+
+/** Only the hash of the token is persisted. */
+export function hashVerifyToken(raw: string): string {
+  return crypto.createHash('sha256').update(raw).digest('hex');
+}
+
+/* ───── Validation helpers ───── */
+
+export function isValidEmail(email: string): boolean {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+}
+
+/**
+ * Build an E.164 phone number from a dial code and a national number.
+ * Returns null if the result is not a valid E.164 string.
+ * E.164: a leading '+', a non-zero first digit, total 8–15 digits.
+ */
+export function toE164(dialCode: string, nationalNumber: string): string | null {
+  const dial = (dialCode || '').replace(/[^\d]/g, '');
+  const national = (nationalNumber || '').replace(/[^\d]/g, '');
+  if (!dial || !national) return null;
+  const e164 = `+${dial}${national}`;
+  if (!/^\+[1-9]\d{7,14}$/.test(e164)) return null;
+  return e164;
+}
+
+/** Coarse device class from a user-agent string (best-effort, never throws). */
+export function deviceFromUserAgent(ua: string | null | undefined): string {
+  const s = (ua || '').toLowerCase();
+  if (/ipad|tablet|playbook|silk/.test(s)) return 'tablet';
+  if (/mobi|iphone|android.*mobile|phone/.test(s)) return 'mobile';
+  return 'desktop';
+}
