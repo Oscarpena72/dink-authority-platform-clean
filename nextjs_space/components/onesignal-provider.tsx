@@ -12,10 +12,22 @@
  */
 
 import Script from 'next/script';
+import { useEffect, useState } from 'react';
+import { isProductionHost } from '@/lib/is-production-host';
 
 const ONESIGNAL_APP_ID = '807b26b8-86b2-4608-b25c-7e143dd7cc29';
 
 export default function OneSignalProvider() {
+  // Stage 2 safe-preview guard: only load the OneSignal SDK on the real
+  // production host, so Preview/local never registers test devices into the
+  // production OneSignal app. Production is unaffected (host matches).
+  const [allowed, setAllowed] = useState(false);
+  useEffect(() => {
+    setAllowed(isProductionHost());
+  }, []);
+
+  if (!allowed) return null;
+
   return (
     <>
       {/* Queue init callback before SDK loads */}

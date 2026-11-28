@@ -38,6 +38,14 @@ export interface PushPayload {
  * failure never blocks the article publish response.
  */
 export async function sendPushNotification(payload: PushPayload): Promise<void> {
+  // Stage 2 safe-preview guard: never fire real push notifications to the
+  // production OneSignal app outside production. Simulate instead.
+  const { EXTERNAL_OPS_ENABLED, dryRunLog } = await import('./env-guard');
+  if (!EXTERNAL_OPS_ENABLED) {
+    dryRunLog('OneSignal', 'sendPushNotification', { title: payload.title, url: payload.url });
+    return;
+  }
+
   const apiKey = process.env.ONESIGNAL_REST_API_KEY;
   if (!apiKey) {
     console.warn('[OneSignal] ONESIGNAL_REST_API_KEY not set — push notification skipped.');

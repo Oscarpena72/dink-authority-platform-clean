@@ -3,12 +3,27 @@ export const dynamic = "force-dynamic";
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth-options';
+import { EXTERNAL_OPS_ENABLED, dryRunLog } from '@/lib/env-guard';
 
 export async function POST(request: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
     if (!session?.user) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    // Stage 2 safe-preview guard: never write to production storage outside
+    // production. Return a simulated response so the admin UI can be exercised.
+    if (!EXTERNAL_OPS_ENABLED) {
+      dryRunLog('Storage', 'upload/direct');
+      return NextResponse.json({
+        url: 'https://dry-run.local/simulated-upload',
+        cloud_storage_path: `dry-run/${Date.now()}`,
+        fileName: 'dry-run',
+        size: 0,
+        mimeType: 'application/octet-stream',
+        dryRun: true,
+      });
     }
 
     const formData = await request.formData();

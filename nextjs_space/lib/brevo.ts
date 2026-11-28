@@ -3,6 +3,8 @@
  * NEVER import this file in client components.
  */
 
+import { EXTERNAL_OPS_ENABLED, dryRunLog } from './env-guard';
+
 const BREVO_API_KEY = process.env.BREVO_API_KEY || '';
 const BREVO_LIST_ID = parseInt(process.env.BREVO_LIST_ID || '3', 10);
 const DEFAULT_FROM_EMAIL = process.env.DEFAULT_FROM_EMAIL || 'contact@dinkauthoritymagazine.com';
@@ -23,6 +25,12 @@ interface BrevoEmailRecipient {
 }
 
 async function brevoFetch(path: string, body: Record<string, any>) {
+  // Stage 2 safe-preview guard: never send real emails / create real contacts
+  // or campaigns outside production. Simulate a successful call instead.
+  if (!EXTERNAL_OPS_ENABLED) {
+    dryRunLog('Brevo', `POST ${path}`, { fields: Object.keys(body || {}) });
+    return { ok: true, dryRun: true, id: `dry-run-${Date.now()}` };
+  }
   if (!BREVO_API_KEY) {
     console.warn('[Brevo] API key not configured — skipping request to', path);
     return null;
@@ -269,6 +277,11 @@ export async function sendTransactionalSms(opts: {
   content: string;
   tag?: string;
 }): Promise<{ ok: boolean; reason?: string; messageId?: string; reference?: string; noCredits?: boolean }> {
+  // Stage 2 safe-preview guard: never send real SMS outside production.
+  if (!EXTERNAL_OPS_ENABLED) {
+    dryRunLog('Brevo SMS', 'sendTransactionalSms', { recipient: opts.recipient });
+    return { ok: true, reason: 'dry-run', messageId: `dry-run-${Date.now()}` };
+  }
   if (!isSmsEnabled()) {
     console.warn('[Brevo SMS] SMS is not enabled or API key missing.');
     return { ok: false, reason: 'SMS not enabled' };

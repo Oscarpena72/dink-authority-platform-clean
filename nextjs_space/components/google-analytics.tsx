@@ -3,6 +3,7 @@
 import Script from "next/script";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, Suspense } from "react";
+import { isProductionHost } from "@/lib/is-production-host";
 
 const GA_MEASUREMENT_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
 
@@ -17,6 +18,12 @@ function GoogleAnalyticsTracker() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [consentGiven, setConsentGiven] = useState(false);
+  // Stage 2 safe-preview guard: GA runs ONLY on the real production host so
+  // Preview/local traffic never contaminates the production GA property.
+  const [isProd, setIsProd] = useState(false);
+  useEffect(() => {
+    setIsProd(isProductionHost());
+  }, []);
 
   // Check cookie consent on mount and when it changes
   useEffect(() => {
@@ -45,7 +52,7 @@ function GoogleAnalyticsTracker() {
   // navigation (e.g. /pickleball/shop, individual article pages) were never
   // recorded. We instead send an explicit 'page_view' event on each route change.
   useEffect(() => {
-    if (!consentGiven || !GA_MEASUREMENT_ID) return;
+    if (!consentGiven || !GA_MEASUREMENT_ID || !isProd) return;
 
     const url = pathname + (searchParams?.toString() ? `?${searchParams.toString()}` : "");
 
@@ -68,9 +75,9 @@ function GoogleAnalyticsTracker() {
       if (sendPageView() || tries > 20) clearInterval(timer);
     }, 150);
     return () => clearInterval(timer);
-  }, [pathname, searchParams, consentGiven]);
+  }, [pathname, searchParams, consentGiven, isProd]);
 
-  if (!GA_MEASUREMENT_ID || !consentGiven) return null;
+  if (!GA_MEASUREMENT_ID || !consentGiven || !isProd) return null;
 
   return (
     <>
