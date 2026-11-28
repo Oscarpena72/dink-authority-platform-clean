@@ -25,6 +25,7 @@ const translations = {
   'nav.contact': { en: 'Contact', es: 'Contacto', pt: 'Contato' },
   'nav.newsletter': { en: 'Newsletter', es: 'Boletín', pt: 'Boletim' },
   'nav.language': { en: 'Language', es: 'Idioma', pt: 'Idioma' },
+  'nav.menu': { en: 'Menu', es: 'Menú', pt: 'Menu' },
 
   // Search
   'search.placeholder': { en: 'Search articles, players, events...', es: 'Buscar artículos, jugadores, eventos...', pt: 'Buscar artigos, jogadores, eventos...' },

@@ -180,10 +180,12 @@ export default function Header() {
             </Link>
 
             {/* DINK MUSIC — prominent button immediately right of the logo (desktop + mobile) */}
-            <DinkMusicButton />
+            <div className="ml-1 sm:ml-3 md:ml-4 flex-shrink-0">
+              <DinkMusicButton />
+            </div>
 
-            {/* Desktop navigation — same row */}
-            <nav className="hidden lg:flex items-center gap-0 flex-1 min-w-0 justify-center">
+            {/* Desktop navigation — collapsed into the single MENU button (hidden at all sizes) */}
+            <nav className="hidden">
               {contextualNavItems.map((item) => (
                 <Link
                   key={item.labelKey}
@@ -224,16 +226,19 @@ export default function Header() {
               </div>
             </nav>
 
-            {/* Right actions: search, newsletter, mobile hamburger */}
-            <div className="flex items-center gap-3 flex-shrink-0 ml-auto lg:ml-0">
-              <button onClick={() => setSearchOpen(!searchOpen)} className="p-2 text-white/80 hover:text-brand-neon transition-colors rounded-lg hover:bg-white/5" aria-label="Search">
+            {/* Right actions: search + single MENU button (all resolutions) */}
+            <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0 ml-auto">
+              <button onClick={() => setSearchOpen(!searchOpen)} className="p-2 text-white/80 hover:text-brand-neon transition-colors rounded-lg hover:bg-white/5" aria-label={t('search.button')}>
                 <Search size={20} />
               </button>
-              <a href="#newsletter" className="hidden md:inline-flex items-center gap-2 px-4 py-2 bg-brand-neon text-brand-purple-dark text-xs font-bold uppercase tracking-wider rounded-lg hover:bg-brand-neon-dim transition-all shadow-lg shadow-brand-neon/20">
-                {t('nav.newsletter')}
-              </a>
-              <button onClick={() => setMobileOpen(!mobileOpen)} className="lg:hidden p-2 text-white hover:text-brand-neon transition-colors" aria-label="Menu">
-                {mobileOpen ? <X size={24} /> : <Menu size={24} />}
+              <button
+                onClick={() => setMobileOpen(!mobileOpen)}
+                className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-white/25 text-white hover:text-brand-neon hover:border-brand-neon transition-colors font-heading text-xs sm:text-sm font-bold uppercase tracking-wider"
+                aria-label={t('nav.menu')}
+                aria-expanded={mobileOpen}
+              >
+                {mobileOpen ? <X size={20} /> : <Menu size={20} />}
+                <span>{t('nav.menu')}</span>
               </button>
             </div>
           </div>
@@ -258,9 +263,9 @@ export default function Header() {
           </div>
         )}
 
-        {/* Mobile nav */}
+        {/* Collapsed navigation menu (all resolutions) */}
         {mobileOpen && (
-          <nav className="lg:hidden bg-brand-purple-dark border-t border-white/10">
+          <nav className="bg-brand-purple-dark border-t border-white/10">
             <div className="max-w-[1400px] mx-auto px-4 py-3 flex flex-col gap-0.5 max-h-[calc(100vh-140px)] overflow-y-auto">
               {contextualNavItems.map((item) => (
                 <Link
@@ -273,7 +278,15 @@ export default function Header() {
                   <ChevronRight size={16} className="text-white/30" />
                 </Link>
               ))}
-              {/* Language selector - Mobile */}
+              {/* Newsletter CTA inside the menu */}
+              <a
+                href="#newsletter"
+                onClick={() => setMobileOpen(false)}
+                className="mt-1 px-4 py-3 bg-brand-neon text-brand-purple-dark rounded-lg transition-all font-heading uppercase text-sm font-bold tracking-wide flex items-center justify-center hover:bg-brand-neon-dim"
+              >
+                {t('nav.newsletter')}
+              </a>
+              {/* Language selector - Menu */}
               <div className="mt-2 pt-2 border-t border-white/10">
                 <span className="px-4 py-2 text-[11px] text-white/40 uppercase tracking-widest font-bold block">{t('nav.language')}</span>
                 {LANGUAGE_LINKS.map((l) => (
