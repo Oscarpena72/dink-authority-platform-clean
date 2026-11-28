@@ -9,6 +9,7 @@ import React, {
 } from 'react';
 import { DINK_MUSIC, type NowPlayingResponse, type NowPlayingTrack } from '@/lib/dink-music/config';
 import DinkMusicPlayer from './dink-music-player';
+import RegistrationModal from './registration-modal';
 
 interface DinkMusicContextType {
   isActive: boolean;
@@ -22,6 +23,13 @@ interface DinkMusicContextType {
   listeners: number | null;
   history: NowPlayingTrack[];
   linkCopied: boolean;
+  // ── DINK MUSIC Phase 2: listener identity (separate from the audio engine) ──
+  listenerRegistered: boolean;
+  listenerVerified: boolean;
+  showRegistration: boolean;
+  setShowRegistration: (v: boolean) => void;
+  /** Gate-aware entry point: opens the player if allowed, else asks to register. */
+  requestPlay: () => void;
   open: () => void;
   play: () => void;
   pause: () => void;
@@ -47,6 +55,11 @@ const DinkMusicContext = createContext<DinkMusicContextType>({
   listeners: null,
   history: [],
   linkCopied: false,
+  listenerRegistered: false,
+  listenerVerified: false,
+  showRegistration: false,
+  setShowRegistration: noop,
+  requestPlay: noop,
   open: noop,
   play: noop,
   pause: noop,
@@ -85,6 +98,12 @@ export function DinkMusicProvider({ children }: { children: React.ReactNode }) {
   const [listeners, setListeners] = useState<number | null>(null);
   const [history, setHistory] = useState<NowPlayingTrack[]>([]);
   const [linkCopied, setLinkCopied] = useState(false);
+
+  // ── Phase 2: listener identity (kept entirely separate from the audio engine) ──
+  const [listenerRegistered, setListenerRegistered] = useState(false);
+  const [listenerVerified, setListenerVerified] = useState(false);
+  const [showRegistration, setShowRegistration] = useState(false);
+  const clientKeyRef = useRef<string | null>(null);
 
   useEffect(() => {
     setIsIOS(detectIOS());
@@ -213,6 +232,43 @@ export function DinkMusicProvider({ children }: { children: React.ReactNode }) {
     play();
   }, [play]);
 
+  // ── Phase 2: listener status + gate-aware entry point ──
+  const refreshStatus = useCallback(async () => {
+    try {
+      const res = await fetch('/api/dink-music/me', { cache: 'no-store' });
+      if (!res.ok) return;
+      const data = await res.json();
+      setListenerRegistered(!!data.registered);
+      setListenerVerified(!!data.emailVerified);
+    } catch {
+      /* ignore — never block playback on status checks */
+    }
+  }, []);
+
+  // Load listener status once on mount (does not start audio).
+  useEffect(() => {
+    refreshStatus();
+  }, [refreshStatus]);
+
+  // If the user returns from the email link (?dink_music_verify=ok), re-check.
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const p = new URLSearchParams(window.location.search);
+    if (p.get('dink_music_verify') === 'ok') {
+      refreshStatus();
+    }
+  }, [refreshStatus]);
+
+  const requestPlay = useCallback(() => {
+    // Registration gate: first play requires a verified listener. The audio
+    // engine itself is untouched — we only decide whether to open() or prompt.
+    if (DINK_MUSIC.requireRegistration && !listenerVerified) {
+      setShowRegistration(true);
+      return;
+    }
+    open();
+  }, [listenerVerified, open]);
+
   const toggle = useCallback(() => {
     if (isPlaying) pause();
     else play();
@@ -280,6 +336,40 @@ export function DinkMusicProvider({ children }: { children: React.ReactNode }) {
     }
   }, [isActive, isPlaying, nowPlaying, updateMediaSession, play, pause]);
 
+  // ── Phase 2: playback heartbeats (effective-play only) ──
+  // Counts only while audio is actually playing; stops on pause/close. Each
+  // confirmed interval is added server-side, so a disconnect never inflates the
+  // count. Runs only when the gate is satisfied (a verified listener), and is
+  // fully fire-and-forget: a failed beat never affects audio continuity.
+  useEffect(() => {
+    if (!isPlaying) return;
+    if (DINK_MUSIC.requireRegistration && !listenerVerified) return;
+
+    if (!clientKeyRef.current) {
+      clientKeyRef.current =
+        (typeof crypto !== 'undefined' && 'randomUUID' in crypto)
+          ? crypto.randomUUID()
+          : `ck-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    }
+    const key = clientKeyRef.current;
+    const intervalSec = Math.round(DINK_MUSIC.heartbeatMs / 1000);
+
+    const beat = (sec: number) => {
+      fetch('/api/dink-music/stats/heartbeat', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ clientKey: key, intervalSec: sec }),
+        keepalive: true,
+      }).catch(() => {});
+    };
+
+    // Register the session immediately with 0 added time (no inflation),
+    // then add one confirmed interval on every subsequent tick.
+    beat(0);
+    const id = setInterval(() => beat(intervalSec), DINK_MUSIC.heartbeatMs);
+    return () => clearInterval(id);
+  }, [isPlaying, listenerVerified]);
+
   const value: DinkMusicContextType = {
     isActive,
     isPlaying,
@@ -292,6 +382,11 @@ export function DinkMusicProvider({ children }: { children: React.ReactNode }) {
     listeners,
     history,
     linkCopied,
+    listenerRegistered,
+    listenerVerified,
+    showRegistration,
+    setShowRegistration,
+    requestPlay,
     open,
     play,
     pause,
@@ -308,6 +403,19 @@ export function DinkMusicProvider({ children }: { children: React.ReactNode }) {
     <DinkMusicContext.Provider value={value}>
       {children}
       <DinkMusicPlayer />
+      <RegistrationModal
+        open={showRegistration}
+        onClose={() => setShowRegistration(false)}
+        onVerified={() => {
+          setShowRegistration(false);
+          setListenerVerified(true);
+          setListenerRegistered(true);
+          // Satisfy the gate → start playback now.
+          open();
+        }}
+        isVerified={listenerVerified}
+        refreshStatus={refreshStatus}
+      />
     </DinkMusicContext.Provider>
   );
 }

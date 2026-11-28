@@ -39,9 +39,13 @@ export const DINK_MUSIC = {
   nowPlayingPollMs: 20000, // poll metadata every 20s while active
   historyLimit: 8,
 
-  // Feature flags — Phase 1.
-  // Registration gate is PREPARED but OFF until the client approves Phase 2.
-  requireRegistration: false,
+  // Feature flags.
+  // Phase 2 (approved): the first play is gated behind listener registration +
+  // email verification. Flip to false to fully disable the gate (reversible).
+  requireRegistration: true,
+
+  // Heartbeat cadence for playback statistics (effective-play only).
+  heartbeatMs: 15000,
 } as const;
 
 export type NowPlayingTrack = {

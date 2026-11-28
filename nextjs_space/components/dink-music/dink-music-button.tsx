@@ -12,11 +12,13 @@ import { DINK_MUSIC } from '@/lib/dink-music/config';
  * autoplay). Later clicks expand the player.
  */
 export default function DinkMusicButton() {
-  const { isActive, isPlaying, open, expand } = useDinkMusic();
+  const { isActive, isPlaying, requestPlay, expand } = useDinkMusic();
   const { t } = useLanguage();
 
   const handleClick = () => {
-    if (!isActive) open();
+    // First interaction goes through the registration gate (requestPlay); once
+    // active, the button just expands the existing player (audio untouched).
+    if (!isActive) requestPlay();
     else expand();
   };
 
