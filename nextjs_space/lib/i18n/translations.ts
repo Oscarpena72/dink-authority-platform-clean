@@ -312,6 +312,25 @@ const translations = {
   'video.sectionTitle': { en: 'Watch Video', es: 'Ver Video', pt: 'Assistir Vídeo' },
   'video.play': { en: 'Play video', es: 'Reproducir video', pt: 'Reproduzir vídeo' },
   'video.watchOn': { en: 'Watch on {platform}', es: 'Ver en {platform}', pt: 'Ver no {platform}' },
+
+  // DINK MUSIC
+  'music.listen': { en: 'Listen Free', es: 'Escuchar gratis', pt: 'Ouvir grátis' },
+  'music.free24': { en: 'FREE · 24/7', es: 'GRATIS · 24/7', pt: 'GRÁTIS · 24/7' },
+  'music.live': { en: 'LIVE', es: 'EN VIVO', pt: 'AO VIVO' },
+  'music.nowPlaying': { en: 'Now playing', es: 'Sonando ahora', pt: 'Tocando agora' },
+  'music.recentlyPlayed': { en: 'Recently played', es: 'Sonó recientemente', pt: 'Tocou recentemente' },
+  'music.share': { en: 'Share', es: 'Compartir', pt: 'Compartilhar' },
+  'music.shareText': { en: 'Listen to DINK MUSIC — The Sound of Pickleball, free 24/7', es: 'Escucha DINK MUSIC — El sonido del pickleball, gratis 24/7', pt: 'Ouça DINK MUSIC — O som do pickleball, grátis 24/7' },
+  'music.play': { en: 'Play', es: 'Reproducir', pt: 'Reproduzir' },
+  'music.pause': { en: 'Pause', es: 'Pausar', pt: 'Pausar' },
+  'music.close': { en: 'Close', es: 'Cerrar', pt: 'Fechar' },
+  'music.expand': { en: 'Expand', es: 'Ampliar', pt: 'Ampliar' },
+  'music.minimize': { en: 'Minimize', es: 'Minimizar', pt: 'Minimizar' },
+  'music.volume': { en: 'Volume', es: 'Volumen', pt: 'Volume' },
+  'music.station': { en: 'DINK MUSIC — THE SOUND OF PICKLEBALL', es: 'DINK MUSIC — THE SOUND OF PICKLEBALL', pt: 'DINK MUSIC — THE SOUND OF PICKLEBALL' },
+  'music.poweredBy': { en: 'Powered by DINK Authority Magazine', es: 'Impulsado por DINK Authority Magazine', pt: 'Desenvolvido por DINK Authority Magazine' },
+  'music.connecting': { en: 'Connecting…', es: 'Conectando…', pt: 'Conectando…' },
+  'music.linkCopied': { en: 'Link copied', es: 'Enlace copiado', pt: 'Link copiado' },
 } as const;
 
 export type TranslationKey = keyof typeof translations;

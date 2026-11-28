@@ -8,6 +8,7 @@ import { useLanguage } from '@/lib/i18n/language-context';
 import { LOCALE_LABELS, LOCALE_NAMES, Locale } from '@/lib/i18n/translations';
 import type { TranslationKey } from '@/lib/i18n/translations';
 import TikTokIcon from '@/components/icons/tiktok-icon';
+import DinkMusicButton from '@/components/dink-music/dink-music-button';
 
 const NAV_ITEMS: { labelKey: TranslationKey; href: string }[] = [
   { labelKey: 'nav.news', href: '/pickleball/news' },
@@ -177,6 +178,9 @@ export default function Header() {
                 priority
               />
             </Link>
+
+            {/* DINK MUSIC — prominent button immediately right of the logo (desktop + mobile) */}
+            <DinkMusicButton />
 
             {/* Desktop navigation — same row */}
             <nav className="hidden lg:flex items-center gap-0 flex-1 min-w-0 justify-center">
