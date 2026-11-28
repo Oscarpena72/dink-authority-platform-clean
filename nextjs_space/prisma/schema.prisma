@@ -472,3 +472,78 @@ model PwaInstall {
   @@index([country])
   @@index([platform])
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// DINK MUSIC — Stage 2 (listener registration, countries, play analytics).
+// Dedicated tables, fully isolated from the editorial / auth tables above.
+// Nothing here modifies User / Account / Session / Country / Subscriber.
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// A registered DINK MUSIC listener. Independent from the magazine's User/auth.
+/// Identified on the client via a signed, httpOnly cookie (not a NextAuth session).
+model MusicListener {
+  id                 String    @id @default(cuid())
+  email              String    @unique
+  countryCode        String    // ISO code, e.g. "US" | "CA" | "MX"
+  dialCode           String    // international dial code, e.g. "+1" | "+52"
+  phoneE164          String    // phone stored in E.164, e.g. "+13055551234"
+  emailVerified      Boolean   @default(false)
+
+  // Email verification — DINK MUSIC's OWN mechanism (never NextAuth VerificationToken).
+  // Only the HASH of the one-time token is stored, never the raw token.
+  verifyTokenHash    String?
+  verifyTokenExpires DateTime?
+  verifyTokenUsed    Boolean   @default(false)
+
+  // Push consent — expressly opted-in, independent of registration.
+  pushOptIn          Boolean   @default(false)
+  pushOptInAt        DateTime?
+
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+  lastSeenAt         DateTime  @default(now())
+
+  playSessions       MusicPlaySession[]
+
+  @@index([createdAt])
+  @@index([emailVerified])
+  @@index([countryCode])
+}
+
+/// Countries available for DINK MUSIC registration. Fully separate from the
+/// editorial `Country` model, so adding a music country never creates/edits
+/// any editorial country page. US and CA are independent rows (both dial +1).
+model MusicCountry {
+  id        String   @id @default(cuid())
+  name      String
+  isoCode   String   @unique // "US" | "CA" | "MX"
+  dialCode  String           // "+1" | "+1" | "+52"
+  flag      String   @default("")
+  isActive  Boolean  @default(true)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([isActive, sortOrder])
+}
+
+/// One effective listening session, measured via client heartbeats while the
+/// audio is actually playing. durationSec is the sum of confirmed intervals,
+/// so an abrupt disconnect never inflates the stats.
+model MusicPlaySession {
+  id              String         @id @default(cuid())
+  listenerId      String?
+  listener        MusicListener? @relation(fields: [listenerId], references: [id], onDelete: SetNull)
+  clientKey       String         @unique // client-generated; anti-duplicate across tabs
+  startedAt       DateTime       @default(now())
+  lastHeartbeatAt DateTime       @default(now())
+  durationSec     Int            @default(0)
+  device          String?        // "desktop" | "mobile" | "tablet"
+  country         String?        // ISO code captured at session start
+  closed          Boolean        @default(false)
+
+  @@index([startedAt])
+  @@index([listenerId])
+  @@index([country])
+  @@index([closed])
+}
