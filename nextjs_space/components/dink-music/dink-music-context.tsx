@@ -337,13 +337,21 @@ export function DinkMusicProvider({ children }: { children: React.ReactNode }) {
   }, [isActive, isPlaying, nowPlaying, updateMediaSession, play, pause]);
 
   // ── Phase 2: playback heartbeats (effective-play only) ──
-  // Counts only while audio is actually playing; stops on pause/close. Each
+  // Counts only while audio is ACTUALLY playing; stops on pause/close. Each
   // confirmed interval is added server-side, so a disconnect never inflates the
-  // count. Runs only when the gate is satisfied (a verified listener), and is
-  // fully fire-and-forget: a failed beat never affects audio continuity.
+  // count, and it is fully fire-and-forget: a failed beat never affects audio.
+  //
+  // Recording is intentionally tied to real playback (`isPlaying`), NOT to the
+  // client's `listenerVerified` React state. The registration gate is already
+  // enforced up front by requestPlay(), so audio can only ever start for a
+  // verified listener. Coupling the heartbeat to the client state instead broke
+  // analytics whenever audio was playing while that state was not (yet) resolved
+  // on the client — e.g. a second device, a different preview URL where the
+  // host-only cookie does not carry over, or verification completing after an
+  // async request. The server resolves the listener from the signed cookie on
+  // every beat, so attribution is preserved whenever the cookie is present.
   useEffect(() => {
     if (!isPlaying) return;
-    if (DINK_MUSIC.requireRegistration && !listenerVerified) return;
 
     if (!clientKeyRef.current) {
       clientKeyRef.current =
@@ -368,7 +376,7 @@ export function DinkMusicProvider({ children }: { children: React.ReactNode }) {
     beat(0);
     const id = setInterval(() => beat(intervalSec), DINK_MUSIC.heartbeatMs);
     return () => clearInterval(id);
-  }, [isPlaying, listenerVerified]);
+  }, [isPlaying]);
 
   const value: DinkMusicContextType = {
     isActive,
