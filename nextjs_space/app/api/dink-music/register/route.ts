@@ -128,9 +128,10 @@ export async function POST(req: NextRequest) {
       emailVerified: false,
       requiresVerification: true,
       message: 'Check your email to confirm your address.',
-      // Cross-context bridge token (iOS installed app ⟷ Safari). Grants nothing
-      // on its own: /claim only issues the cookie once the email is verified.
-      pendingClaim: signPendingClaim(listener.id),
+      // Cross-context bridge token (iOS installed app ⟷ Safari), bound to this
+      // flow's verify-token hash. Grants nothing on its own: /claim issues the
+      // cookie only once THIS exact emailed challenge is clicked/consumed.
+      pendingClaim: signPendingClaim(listener.id, verifyTokenHash),
       // Preview-only testing aid; omitted entirely in production.
       ...(previewVerifyUrl ? { previewVerifyUrl } : {}),
     });

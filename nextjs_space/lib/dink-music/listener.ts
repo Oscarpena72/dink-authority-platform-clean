@@ -89,21 +89,39 @@ export const PENDING_CLAIM_TTL_MS = 1000 * 60 * 60 * 24; // 24h
 
 interface PendingClaimPayload {
   lid: string; // listener id
+  vth: string; // verify-token HASH issued in THIS same flow — binds the claim to
+  //              one specific email challenge, so the claim can only become ready
+  //              when THAT challenge is consumed by clicking the emailed link.
   p: 'pc'; // purpose marker — kept distinct from the identity cookie payload
   iat: number; // issued-at (ms) for TTL
 }
 
-/** Sign a pending-claim token for a listener id (HMAC, reuses the app secret). */
-export function signPendingClaim(listenerId: string): string {
+/**
+ * Sign a pending-claim token bound to BOTH a listener id and the verify-token
+ * hash issued in the same /register or /recover flow (HMAC, reuses the app
+ * secret). The vth binding is what makes recovery from a new device still
+ * require email ownership: /claim becomes ready only when the listener has
+ * consumed THIS exact challenge (verifyTokenUsed===true AND stored
+ * verifyTokenHash===vth), which only happens when the one-time emailed link is
+ * clicked. A stale claim can never ride on a later, unrelated verification.
+ */
+export function signPendingClaim(listenerId: string, verifyTokenHash: string): string {
   const body = b64url(
-    JSON.stringify({ lid: listenerId, p: 'pc', iat: Date.now() } as PendingClaimPayload),
+    JSON.stringify({
+      lid: listenerId,
+      vth: verifyTokenHash,
+      p: 'pc',
+      iat: Date.now(),
+    } as PendingClaimPayload),
   );
   const sig = crypto.createHmac('sha256', hmacKey()).update(body).digest();
   return `${body}.${b64url(sig)}`;
 }
 
-/** Verify a pending-claim token. Returns { lid } if valid & unexpired, else null. */
-export function verifyPendingClaim(value: string | undefined | null): { lid: string } | null {
+/** Verify a pending-claim token. Returns { lid, vth } if valid & unexpired, else null. */
+export function verifyPendingClaim(
+  value: string | undefined | null,
+): { lid: string; vth: string } | null {
   if (!value || !value.includes('.')) return null;
   const [body, sig] = value.split('.');
   if (!body || !sig) return null;
@@ -119,9 +137,15 @@ export function verifyPendingClaim(value: string | undefined | null): { lid: str
   }
   try {
     const parsed = JSON.parse(b64urlDecode(body).toString('utf8'));
-    if (parsed && parsed.p === 'pc' && typeof parsed.lid === 'string' && typeof parsed.iat === 'number') {
+    if (
+      parsed &&
+      parsed.p === 'pc' &&
+      typeof parsed.lid === 'string' &&
+      typeof parsed.vth === 'string' &&
+      typeof parsed.iat === 'number'
+    ) {
       if (Date.now() - parsed.iat > PENDING_CLAIM_TTL_MS) return null;
-      return { lid: parsed.lid };
+      return { lid: parsed.lid, vth: parsed.vth };
     }
   } catch {
     /* ignore */

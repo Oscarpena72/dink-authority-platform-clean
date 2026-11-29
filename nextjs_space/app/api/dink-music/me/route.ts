@@ -98,7 +98,10 @@ export async function POST(req: NextRequest) {
       // Uniform shape incl. a pending-claim token bound to a NON-existent id, so
       // the response is indistinguishable from the real case (no enumeration)
       // and /claim will simply never report ready for it.
-      return NextResponse.json({ ...uniform, pendingClaim: signPendingClaim(generateVerifyToken()) });
+      return NextResponse.json({
+        ...uniform,
+        pendingClaim: signPendingClaim(generateVerifyToken(), hashVerifyToken(generateVerifyToken())),
+      });
     }
 
     // SECURITY (Section 13): recovery from a new device must PROVE email
@@ -108,10 +111,11 @@ export async function POST(req: NextRequest) {
     // that emailed link) sets the verified cookie. This closes the impersonation
     // gap where any visitor could unlock access by guessing a registered email.
     const rawToken = generateVerifyToken();
+    const verifyTokenHash = hashVerifyToken(rawToken);
     await prisma.musicListener.update({
       where: { id: listener.id },
       data: {
-        verifyTokenHash: hashVerifyToken(rawToken),
+        verifyTokenHash,
         verifyTokenExpires: new Date(Date.now() + VERIFY_TTL_MS),
         verifyTokenUsed: false,
       },
@@ -120,9 +124,11 @@ export async function POST(req: NextRequest) {
     const sent = await sendVerificationEmail({ to: email, verifyUrl });
     const out: Record<string, unknown> = {
       ...uniform,
-      // Cross-context bridge token: lets the device that asked for recovery pick
-      // up the verified cookie after the emailed link is opened elsewhere.
-      pendingClaim: signPendingClaim(listener.id),
+      // Cross-context bridge token bound to THIS recovery flow's verify-token
+      // hash: lets the device that asked for recovery pick up the verified cookie
+      // after the emailed link is opened elsewhere — but ONLY once this exact
+      // challenge is consumed, so a known email alone never unlocks access.
+      pendingClaim: signPendingClaim(listener.id, verifyTokenHash),
     };
     if (!EXTERNAL_OPS_ENABLED && sent.previewVerifyUrl) {
       out.previewVerifyUrl = sent.previewVerifyUrl;

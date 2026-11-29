@@ -62,7 +62,10 @@ export async function GET(req: NextRequest) {
         // Idempotent: already-verified recovery keeps it true; first-time sets it.
         emailVerified: true,
         verifyTokenUsed: true,
-        verifyTokenHash: null,
+        // NOTE: verifyTokenHash is deliberately KEPT (not nulled). Reuse is still
+        // blocked by the verifyTokenUsed check above, so this changes no external
+        // behaviour; the cross-context /claim bridge needs the consumed hash to
+        // match the pending-claim it was bound to (flow-specific ownership proof).
         verifyTokenExpires: null,
         lastSeenAt: new Date(),
       },
