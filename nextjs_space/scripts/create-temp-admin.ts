@@ -8,7 +8,8 @@
  * inserts/updates a single clearly-temporary admin row.
  *
  * SAFETY:
- *  - Refuses to run unless the target database name is exactly `preview-etapa2`,
+ *  - Refuses to run unless BOTH the target host is exactly the authorized
+ *    preview-etapa2 Neon host AND the database name is exactly `neondb`,
  *    so it can never touch production by accident. Override is intentionally
  *    not provided.
  *  - Upserts exactly ONE user with a clearly-temporary email. No production
@@ -29,15 +30,21 @@ import crypto from 'crypto';
 const TEMP_ADMIN_EMAIL = 'music-admin.temp@dinkauthoritymagazine.com';
 const TEMP_ADMIN_NAME = 'DINK MUSIC Temp Admin';
 const TEMP_ADMIN_ROLE = 'super_admin';
-const REQUIRED_DB_NAME = 'preview-etapa2';
 
-function dbNameFromUrl(url: string): string | null {
+// Authorized preview-etapa2 target (Neon branch "preview-etapa2").
+// Both must match exactly or the script refuses to run.
+const REQUIRED_DB_NAME = 'neondb';
+const REQUIRED_HOST = 'ep-misty-lake-am4u1wwx-pooler.c-5.us-east-1.aws.neon.tech';
+
+function partsFromUrl(url: string): { host: string | null; db: string | null } {
   try {
+    const u = new URL(url);
+    const host = u.hostname || null;
     // pathname is "/<dbname>"; strip the leading slash and any query string.
-    const path = new URL(url).pathname.replace(/^\//, '');
-    return decodeURIComponent(path) || null;
+    const db = decodeURIComponent(u.pathname.replace(/^\//, '')) || null;
+    return { host, db };
   } catch {
-    return null;
+    return { host: null, db: null };
   }
 }
 
@@ -53,11 +60,13 @@ async function main() {
     process.exit(1);
   }
 
-  const dbName = dbNameFromUrl(url);
-  if (dbName !== REQUIRED_DB_NAME) {
+  const { host, db } = partsFromUrl(url);
+  if (host !== REQUIRED_HOST || db !== REQUIRED_DB_NAME) {
     console.error(
-      `ERROR: refusing to run. Target database is "${dbName ?? 'unknown'}" but this script ` +
-        `only runs against "${REQUIRED_DB_NAME}". No changes were made.`
+      'ERROR: refusing to run. The connection does not match the authorized ' +
+        'preview-etapa2 target. No changes were made.\n' +
+        `  host: got "${host ?? 'unknown'}", expected "${REQUIRED_HOST}"\n` +
+        `  db  : got "${db ?? 'unknown'}", expected "${REQUIRED_DB_NAME}"`
     );
     process.exit(1);
   }
