@@ -1,7 +1,7 @@
 "use client";
 import React from 'react';
 import Image from 'next/image';
-import { Play, Pause, X, ChevronUp, ChevronDown, Share2, Volume2, Loader2, Check } from 'lucide-react';
+import { Play, Pause, X, ChevronUp, ChevronDown, Share2, Volume2, Loader2, Check, Bell, BellOff } from 'lucide-react';
 import { useDinkMusic } from './dink-music-context';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { DINK_MUSIC } from '@/lib/dink-music/config';
@@ -38,6 +38,7 @@ export default function DinkMusicPlayer() {
     isActive, isPlaying, isBuffering, volume, isExpanded, isIOS,
     nowPlaying, stationLogo, history, linkCopied,
     toggle, close, setVolume, expand, minimize, share,
+    listenerVerified, pushOptIn, setListenerPushOptIn,
   } = useDinkMusic();
   const { t } = useLanguage();
 
@@ -141,6 +142,36 @@ export default function DinkMusicPlayer() {
                 <span className="hidden sm:inline">{linkCopied ? t('music.linkCopied') : t('music.share')}</span>
               </button>
             </div>
+
+            {/* DINK MUSIC notifications — opt in/out any time after registering.
+                Independent of the magazine's editorial notifications. */}
+            {listenerVerified && (
+              <div className="flex items-center justify-between gap-3 border-t border-white/10 px-4 py-3">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  {pushOptIn ? (
+                    <Bell size={16} className="flex-shrink-0 text-brand-neon" />
+                  ) : (
+                    <BellOff size={16} className="flex-shrink-0 text-white/50" />
+                  )}
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-semibold text-white">{t('music.notifications')}</p>
+                    <p className="truncate text-[11px] text-white/50">{t('music.notificationsHint')}</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={pushOptIn}
+                  aria-label={t('music.notifications')}
+                  onClick={() => setListenerPushOptIn(!pushOptIn)}
+                  className={`relative inline-flex h-5 w-9 flex-shrink-0 items-center rounded-full transition-colors ${pushOptIn ? 'bg-brand-neon' : 'bg-white/20'}`}
+                >
+                  <span
+                    className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${pushOptIn ? 'translate-x-4' : 'translate-x-0.5'}`}
+                  />
+                </button>
+              </div>
+            )}
 
             {/* history */}
             {history.length > 0 && (

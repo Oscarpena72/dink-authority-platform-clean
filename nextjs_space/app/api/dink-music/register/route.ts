@@ -11,9 +11,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import {
-  LISTENER_COOKIE,
-  LISTENER_COOKIE_MAX_AGE,
-  signListenerCookie,
   generateVerifyToken,
   hashVerifyToken,
   isValidEmail,
@@ -76,6 +73,12 @@ export async function POST(req: NextRequest) {
     const verifyTokenExpires = new Date(Date.now() + VERIFY_TTL_MS);
 
     // ── Duplicate guard: upsert by unique email (no duplicate listeners) ──
+    // SECURITY (Section 13): a device that is registering does NOT yet hold a
+    // valid listener cookie (otherwise the gate would not have opened the modal).
+    // We therefore ALWAYS (re)issue a one-time token and require email ownership —
+    // including when the email already belongs to a VERIFIED listener (a new
+    // device). The verified cookie is granted ONLY by /verify after the emailed
+    // link is clicked, so knowing a registered email never unlocks playback.
     const existing = await prisma.musicListener.findUnique({ where: { email } });
 
     const listener = existing
@@ -85,10 +88,11 @@ export async function POST(req: NextRequest) {
             countryCode,
             dialCode,
             phoneE164,
-            // Only (re)issue a token if still unverified.
-            ...(existing.emailVerified
-              ? {}
-              : { verifyTokenHash, verifyTokenExpires, verifyTokenUsed: false }),
+            // Re-issue a fresh verification token for this device (does NOT
+            // downgrade an already-verified account; emailVerified is untouched).
+            verifyTokenHash,
+            verifyTokenExpires,
+            verifyTokenUsed: false,
             pushOptIn,
             pushOptInAt: pushOptIn ? new Date() : null,
             lastSeenAt: new Date(),
@@ -108,33 +112,24 @@ export async function POST(req: NextRequest) {
           },
         });
 
-    // ── Send verification email (dry-run safe) unless already verified ──
+    // ── Always send the ownership/verification email (dry-run safe) ──
     let previewVerifyUrl: string | undefined;
-    if (!listener.emailVerified) {
-      const verifyUrl = `${baseUrl(req)}/api/dink-music/verify?token=${rawToken}&e=${encodeURIComponent(email)}`;
-      const sent = await sendVerificationEmail({ to: email, verifyUrl });
-      // Expose the testing link ONLY in preview (never in production).
-      if (!EXTERNAL_OPS_ENABLED) previewVerifyUrl = sent.previewVerifyUrl;
-    }
+    const verifyUrl = `${baseUrl(req)}/api/dink-music/verify?token=${rawToken}&e=${encodeURIComponent(email)}`;
+    const sent = await sendVerificationEmail({ to: email, verifyUrl });
+    // Expose the testing link ONLY in preview (never in production).
+    if (!EXTERNAL_OPS_ENABLED) previewVerifyUrl = sent.previewVerifyUrl;
 
-    // ── Set the signed, httpOnly listener cookie (separate from NextAuth) ──
-    const res = NextResponse.json({
+    // ── NO verified cookie is set here. The signed listener cookie is issued by
+    // /verify only after the emailed link proves ownership on THIS device. ──
+    void listener; // listener persisted above; identity cookie comes from /verify
+    return NextResponse.json({
       success: true,
-      emailVerified: listener.emailVerified,
-      message: listener.emailVerified
-        ? 'Welcome back! You are verified.'
-        : 'Check your email to confirm your address.',
+      emailVerified: false,
+      requiresVerification: true,
+      message: 'Check your email to confirm your address.',
       // Preview-only testing aid; omitted entirely in production.
       ...(previewVerifyUrl ? { previewVerifyUrl } : {}),
     });
-    res.cookies.set(LISTENER_COOKIE, signListenerCookie({ id: listener.id, email: listener.email }), {
-      httpOnly: true,
-      secure: true,
-      sameSite: 'lax',
-      path: '/',
-      maxAge: LISTENER_COOKIE_MAX_AGE,
-    });
-    return res;
   } catch (err: any) {
     console.error('[DinkMusic register POST] error:', err?.message);
     return NextResponse.json({ error: 'Something went wrong. Please try again.' }, { status: 500 });

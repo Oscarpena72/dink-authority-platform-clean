@@ -10,6 +10,7 @@ import React, {
 import { DINK_MUSIC, type NowPlayingResponse, type NowPlayingTrack } from '@/lib/dink-music/config';
 import DinkMusicPlayer from './dink-music-player';
 import RegistrationModal from './registration-modal';
+import { setDinkMusicPushTag } from '@/components/onesignal-provider';
 
 interface DinkMusicContextType {
   isActive: boolean;
@@ -26,6 +27,10 @@ interface DinkMusicContextType {
   // ── DINK MUSIC Phase 2: listener identity (separate from the audio engine) ──
   listenerRegistered: boolean;
   listenerVerified: boolean;
+  /** DINK MUSIC push consent for the current listener (independent of editorial). */
+  pushOptIn: boolean;
+  /** Toggle DINK MUSIC push consent on/off (persists + updates OneSignal tag). */
+  setListenerPushOptIn: (v: boolean) => void;
   showRegistration: boolean;
   setShowRegistration: (v: boolean) => void;
   /** Gate-aware entry point: opens the player if allowed, else asks to register. */
@@ -57,6 +62,8 @@ const DinkMusicContext = createContext<DinkMusicContextType>({
   linkCopied: false,
   listenerRegistered: false,
   listenerVerified: false,
+  pushOptIn: false,
+  setListenerPushOptIn: noop,
   showRegistration: false,
   setShowRegistration: noop,
   requestPlay: noop,
@@ -102,6 +109,7 @@ export function DinkMusicProvider({ children }: { children: React.ReactNode }) {
   // ── Phase 2: listener identity (kept entirely separate from the audio engine) ──
   const [listenerRegistered, setListenerRegistered] = useState(false);
   const [listenerVerified, setListenerVerified] = useState(false);
+  const [pushOptIn, setPushOptIn] = useState(false);
   const [showRegistration, setShowRegistration] = useState(false);
   const clientKeyRef = useRef<string | null>(null);
 
@@ -240,8 +248,35 @@ export function DinkMusicProvider({ children }: { children: React.ReactNode }) {
       const data = await res.json();
       setListenerRegistered(!!data.registered);
       setListenerVerified(!!data.emailVerified);
+      setPushOptIn(!!data.pushOptIn);
     } catch {
       /* ignore — never block playback on status checks */
+    }
+  }, []);
+
+  // ── Phase 2: toggle DINK MUSIC push consent (independent of editorial push) ──
+  // Persists the choice server-side (PATCH /me) and reflects it on the device's
+  // OneSignal segmentation tag. Optimistic UI; reverts on failure.
+  const setListenerPushOptIn = useCallback(async (next: boolean) => {
+    setPushOptIn(next);
+    // Update the OneSignal segmentation tag (no-op outside production).
+    setDinkMusicPushTag(next);
+    try {
+      const res = await fetch('/api/dink-music/me', {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ pushOptIn: next }),
+      });
+      if (!res.ok) {
+        setPushOptIn(!next); // revert on failure
+        setDinkMusicPushTag(!next);
+        return;
+      }
+      const data = await res.json().catch(() => ({}));
+      if (typeof data.pushOptIn === 'boolean') setPushOptIn(data.pushOptIn);
+    } catch {
+      setPushOptIn(!next); // revert on network error
+      setDinkMusicPushTag(!next);
     }
   }, []);
 
@@ -392,6 +427,8 @@ export function DinkMusicProvider({ children }: { children: React.ReactNode }) {
     linkCopied,
     listenerRegistered,
     listenerVerified,
+    pushOptIn,
+    setListenerPushOptIn,
     showRegistration,
     setShowRegistration,
     requestPlay,

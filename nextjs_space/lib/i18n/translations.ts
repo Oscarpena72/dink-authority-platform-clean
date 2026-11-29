@@ -332,6 +332,36 @@ const translations = {
   'music.poweredBy': { en: 'Powered by DINK Authority Magazine', es: 'Impulsado por DINK Authority Magazine', pt: 'Desenvolvido por DINK Authority Magazine' },
   'music.connecting': { en: 'Connecting…', es: 'Conectando…', pt: 'Conectando…' },
   'music.linkCopied': { en: 'Link copied', es: 'Enlace copiado', pt: 'Link copiado' },
+
+  // DINK MUSIC — registration modal (EN / ES / PT)
+  'music.reg.freeMusic': { en: 'FREE MUSIC. 24/7.', es: 'MÚSICA GRATIS. 24/7.', pt: 'MÚSICA GRÁTIS. 24/7.' },
+  'music.reg.registerOnce': { en: 'Register once. Listen anytime.', es: 'Regístrate una vez. Escucha cuando quieras.', pt: 'Registre-se uma vez. Ouça quando quiser.' },
+  'music.reg.lifestyle': { en: 'Your game. Your music. Your lifestyle.', es: 'Tu juego. Tu música. Tu estilo de vida.', pt: 'Seu jogo. Sua música. Seu estilo de vida.' },
+  'music.reg.noBanking': { en: '100% free — no banking details, no credit card.', es: '100% gratis — sin datos bancarios, sin tarjeta de crédito.', pt: '100% grátis — sem dados bancários, sem cartão de crédito.' },
+  'music.reg.email': { en: 'Email', es: 'Correo', pt: 'E-mail' },
+  'music.reg.country': { en: 'Country', es: 'País', pt: 'País' },
+  'music.reg.loading': { en: 'Loading…', es: 'Cargando…', pt: 'Carregando…' },
+  'music.reg.phone': { en: 'Phone', es: 'Teléfono', pt: 'Telefone' },
+  'music.reg.pushConsent': { en: 'I want to receive DINK MUSIC notifications (new shows, drops and events). Optional — you can change this anytime.', es: 'Quiero recibir notificaciones de DINK MUSIC (nuevos shows, lanzamientos y eventos). Opcional — puedes cambiarlo cuando quieras.', pt: 'Quero receber notificações da DINK MUSIC (novos shows, lançamentos e eventos). Opcional — você pode alterar quando quiser.' },
+  'music.reg.submit': { en: 'Register & Listen Free', es: 'Regístrate y escucha gratis', pt: 'Registre-se e ouça grátis' },
+  'music.reg.submitting': { en: 'Please wait…', es: 'Espera un momento…', pt: 'Aguarde um momento…' },
+  'music.reg.recoverLink': { en: 'Already registered? Recover access from another device', es: '¿Ya te registraste? Recupera el acceso desde otro dispositivo', pt: 'Já se registrou? Recupere o acesso de outro dispositivo' },
+  'music.reg.recoverIntro': { en: "Enter your email and we'll send you a link to restore your access.", es: 'Escribe tu correo y te enviaremos un enlace para restaurar tu acceso.', pt: 'Digite seu e-mail e enviaremos um link para restaurar seu acesso.' },
+  'music.reg.recoverSubmit': { en: 'Send recovery link', es: 'Enviar enlace de recuperación', pt: 'Enviar link de recuperação' },
+  'music.reg.backToReg': { en: 'Back to registration', es: 'Volver al registro', pt: 'Voltar ao registro' },
+  'music.reg.checkEmail': { en: 'Check your email', es: 'Revisa tu correo', pt: 'Verifique seu e-mail' },
+  'music.reg.sentLinkTo': { en: 'We sent a confirmation link to', es: 'Enviamos un enlace de confirmación a', pt: 'Enviamos um link de confirmação para' },
+  'music.reg.sentUnlock': { en: 'Click it to unlock DINK MUSIC. This window will update automatically once confirmed.', es: 'Haz clic para desbloquear DINK MUSIC. Esta ventana se actualizará automáticamente al confirmar.', pt: 'Clique nele para desbloquear a DINK MUSIC. Esta janela será atualizada automaticamente após a confirmação.' },
+  'music.reg.previewOnly': { en: 'Preview testing only', es: 'Solo para pruebas en Preview', pt: 'Apenas para testes no Preview' },
+  'music.reg.useDifferent': { en: 'Use a different email', es: 'Usar otro correo', pt: 'Usar outro e-mail' },
+  'music.reg.errGeneric': { en: 'Something went wrong. Please try again.', es: 'Algo salió mal. Inténtalo de nuevo.', pt: 'Algo deu errado. Tente novamente.' },
+  'music.reg.errNetwork': { en: 'Network error. Please try again.', es: 'Error de red. Inténtalo de nuevo.', pt: 'Erro de rede. Tente novamente.' },
+
+  // DINK MUSIC — notifications toggle (in the player)
+  'music.notifications': { en: 'DINK MUSIC notifications', es: 'Notificaciones de DINK MUSIC', pt: 'Notificações da DINK MUSIC' },
+  'music.notificationsHint': { en: 'New shows, drops & events', es: 'Nuevos shows, lanzamientos y eventos', pt: 'Novos shows, lançamentos e eventos' },
+  'music.notificationsOn': { en: 'On', es: 'Activadas', pt: 'Ativadas' },
+  'music.notificationsOff': { en: 'Off', es: 'Desactivadas', pt: 'Desativadas' },
 } as const;
 
 export type TranslationKey = keyof typeof translations;

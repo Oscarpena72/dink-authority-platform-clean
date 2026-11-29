@@ -1,12 +1,18 @@
 /**
  * DINK MUSIC — current listener + access recovery (public).
  *
- * GET : returns the minimal status of the current listener (from the signed
- *       cookie). NEVER returns phone/token/PII — only { registered, emailVerified }.
- * POST: recover access from another device by email. If the email belongs to a
- *       verified listener we re-issue the signed cookie. If unverified, we resend
- *       the verification email (dry-run safe). The response is intentionally
- *       uniform to avoid leaking which emails exist (Section 13).
+ * GET  : returns the minimal status of the current listener (from the signed
+ *        cookie). NEVER returns phone/token/PII — only
+ *        { registered, emailVerified, pushOptIn }.
+ * POST : recover access from another device by email. Access is ALWAYS re-granted
+ *        by EMAIL OWNERSHIP: we email a one-time link and only the /verify route
+ *        (reached by clicking that link) issues the verified cookie. This route
+ *        NEVER sets a verified cookie on its own — so knowing an email is not
+ *        enough to impersonate a listener on a new device. The response is
+ *        uniform to avoid leaking which emails exist (Section 13).
+ * PATCH: the current (verified) listener toggles their DINK MUSIC push
+ *        notification consent (pushOptIn) on/off. Requires a valid listener
+ *        cookie. Independent from the editorial (magazine) notifications.
  */
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
@@ -43,16 +49,20 @@ export async function GET(req: NextRequest) {
     }
     const listener = await prisma.musicListener.findUnique({
       where: { id: payload.id },
-      select: { id: true, emailVerified: true },
+      select: { id: true, emailVerified: true, pushOptIn: true },
     });
     if (!listener) {
-      return NextResponse.json({ registered: false, emailVerified: false });
+      return NextResponse.json({ registered: false, emailVerified: false, pushOptIn: false });
     }
     // Touch lastSeenAt (best-effort, non-blocking).
     prisma.musicListener
       .update({ where: { id: listener.id }, data: { lastSeenAt: new Date() } })
       .catch(() => {});
-    return NextResponse.json({ registered: true, emailVerified: listener.emailVerified });
+    return NextResponse.json({
+      registered: true,
+      emailVerified: listener.emailVerified,
+      pushOptIn: listener.pushOptIn,
+    });
   } catch (err: any) {
     console.error('[DinkMusic me GET] error:', err?.message);
     return NextResponse.json({ registered: false, emailVerified: false });
@@ -87,18 +97,12 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(uniform);
     }
 
-    if (listener.emailVerified) {
-      // Known + verified → restore access on this device via the cookie.
-      const res = NextResponse.json({ ...uniform, restored: true });
-      res.cookies.set(
-        LISTENER_COOKIE,
-        signListenerCookie({ id: listener.id, email: listener.email }),
-        { httpOnly: true, secure: true, sameSite: 'lax', path: '/', maxAge: LISTENER_COOKIE_MAX_AGE },
-      );
-      return res;
-    }
-
-    // Unverified → re-issue token + resend verification email (dry-run safe).
+    // SECURITY (Section 13): recovery from a new device must PROVE email
+    // ownership. We NEVER restore the verified cookie here just because the
+    // caller typed a known email. For BOTH verified and unverified listeners we
+    // issue a fresh one-time token and email the link; only /verify (opened from
+    // that emailed link) sets the verified cookie. This closes the impersonation
+    // gap where any visitor could unlock access by guessing a registered email.
     const rawToken = generateVerifyToken();
     await prisma.musicListener.update({
       where: { id: listener.id },
@@ -117,6 +121,51 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(out);
   } catch (err: any) {
     console.error('[DinkMusic me POST] error:', err?.message);
+    return NextResponse.json({ error: 'Something went wrong. Please try again.' }, { status: 500 });
+  }
+}
+
+/**
+ * PATCH — the current verified listener toggles their DINK MUSIC push consent.
+ * Body: { pushOptIn: boolean }. Requires a valid listener cookie. This updates
+ * ONLY the DINK MUSIC consent flag; it never touches the editorial (magazine)
+ * notification subscription, so cancelling one does not affect the other.
+ */
+export async function PATCH(req: NextRequest) {
+  try {
+    const cookie = req.cookies.get(LISTENER_COOKIE)?.value;
+    const payload = verifyListenerCookie(cookie);
+    if (!payload) {
+      return NextResponse.json({ error: 'Not authorized.' }, { status: 401 });
+    }
+
+    const body = await req.json().catch(() => ({}));
+    if (typeof body.pushOptIn !== 'boolean') {
+      return NextResponse.json({ error: 'pushOptIn (boolean) is required.' }, { status: 400 });
+    }
+    const pushOptIn: boolean = body.pushOptIn;
+
+    const listener = await prisma.musicListener.findUnique({
+      where: { id: payload.id },
+      select: { id: true, emailVerified: true },
+    });
+    if (!listener) {
+      return NextResponse.json({ error: 'Not authorized.' }, { status: 401 });
+    }
+
+    const updated = await prisma.musicListener.update({
+      where: { id: listener.id },
+      data: {
+        pushOptIn,
+        pushOptInAt: pushOptIn ? new Date() : null,
+        lastSeenAt: new Date(),
+      },
+      select: { pushOptIn: true },
+    });
+
+    return NextResponse.json({ success: true, pushOptIn: updated.pushOptIn });
+  } catch (err: any) {
+    console.error('[DinkMusic me PATCH] error:', err?.message);
     return NextResponse.json({ error: 'Something went wrong. Please try again.' }, { status: 500 });
   }
 }

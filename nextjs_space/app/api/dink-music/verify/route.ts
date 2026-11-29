@@ -43,17 +43,11 @@ export async function GET(req: NextRequest) {
     const listener = await prisma.musicListener.findUnique({ where: { email } });
     if (!listener || !listener.verifyTokenHash) return redirect(req, 'invalid');
 
-    // Already verified → treat as success (idempotent), refresh cookie.
-    if (listener.emailVerified) {
-      const okRes = redirect(req, 'ok');
-      okRes.cookies.set(
-        LISTENER_COOKIE,
-        signListenerCookie({ id: listener.id, email: listener.email }),
-        { httpOnly: true, secure: true, sameSite: 'lax', path: '/', maxAge: LISTENER_COOKIE_MAX_AGE },
-      );
-      return okRes;
-    }
-
+    // A VALID one-time token is required for EVERY device that gets the verified
+    // cookie — including already-verified listeners recovering on a new device.
+    // There is NO "already verified → skip the token" shortcut, otherwise anyone
+    // could unlock a known email after triggering a recovery. Proving ownership
+    // of the emailed token is the only path to the cookie.
     if (listener.verifyTokenUsed) return redirect(req, 'invalid');
     if (listener.verifyTokenExpires && listener.verifyTokenExpires.getTime() < Date.now()) {
       return redirect(req, 'expired');
@@ -65,6 +59,7 @@ export async function GET(req: NextRequest) {
     await prisma.musicListener.update({
       where: { id: listener.id },
       data: {
+        // Idempotent: already-verified recovery keeps it true; first-time sets it.
         emailVerified: true,
         verifyTokenUsed: true,
         verifyTokenHash: null,

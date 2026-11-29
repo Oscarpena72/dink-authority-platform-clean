@@ -2,6 +2,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { X, Mail, Phone, Globe, CheckCircle2, Loader2, Music } from 'lucide-react';
 import { DINK_MUSIC } from '@/lib/dink-music/config';
+import { useLanguage } from '@/lib/i18n/language-context';
 
 /**
  * DINK MUSIC — listener registration modal.
@@ -38,6 +39,7 @@ export default function RegistrationModal({
   isVerified,
   refreshStatus,
 }: Props) {
+  const { t } = useLanguage();
   const [countries, setCountries] = useState<MusicCountry[]>([]);
   const [view, setView] = useState<View>('form');
   const [email, setEmail] = useState('');
@@ -102,7 +104,7 @@ export default function RegistrationModal({
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error || 'Something went wrong. Please try again.');
+        setError(data.error || t('music.reg.errGeneric'));
         setSubmitting(false);
         return;
       }
@@ -114,7 +116,7 @@ export default function RegistrationModal({
       if (data.previewVerifyUrl) setPreviewUrl(data.previewVerifyUrl);
       setView('sent');
     } catch {
-      setError('Network error. Please try again.');
+      setError(t('music.reg.errNetwork'));
     } finally {
       setSubmitting(false);
     }
@@ -139,7 +141,7 @@ export default function RegistrationModal({
       if (data.previewVerifyUrl) setPreviewUrl(data.previewVerifyUrl);
       setView('sent');
     } catch {
-      setError('Network error. Please try again.');
+      setError(t('music.reg.errNetwork'));
     } finally {
       setSubmitting(false);
     }
@@ -197,12 +199,12 @@ export default function RegistrationModal({
             {/* Marketing copy (required) */}
             <div className="mb-5 rounded-xl border border-white/10 bg-white/5 p-4 text-center">
               <p className="text-lg font-black" style={{ color: DINK_MUSIC.accentColor }}>
-                FREE MUSIC. 24/7.
+                {t('music.reg.freeMusic')}
               </p>
-              <p className="mt-1 text-sm font-semibold text-white">Register once. Listen anytime.</p>
-              <p className="mt-1 text-xs text-white/70">Your game. Your music. Your lifestyle.</p>
+              <p className="mt-1 text-sm font-semibold text-white">{t('music.reg.registerOnce')}</p>
+              <p className="mt-1 text-xs text-white/70">{t('music.reg.lifestyle')}</p>
               <p className="mt-2 text-[11px] font-medium text-white/50">
-                100% free — no banking details, no credit card.
+                {t('music.reg.noBanking')}
               </p>
             </div>
 
@@ -212,7 +214,7 @@ export default function RegistrationModal({
 
             {/* Email */}
             <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-white/60">
-              Email
+              {t('music.reg.email')}
             </label>
             <div className="mb-3 flex items-center gap-2 rounded-lg border border-white/15 bg-white/5 px-3">
               <Mail size={16} className="text-white/40" />
@@ -228,7 +230,7 @@ export default function RegistrationModal({
 
             {/* Country */}
             <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-white/60">
-              Country
+              {t('music.reg.country')}
             </label>
             <div className="mb-3 flex items-center gap-2 rounded-lg border border-white/15 bg-white/5 px-3">
               <Globe size={16} className="text-white/40" />
@@ -238,7 +240,7 @@ export default function RegistrationModal({
                 onChange={(e) => setIsoCode(e.target.value)}
                 className="w-full bg-transparent py-2.5 text-sm text-white outline-none [&>option]:text-black"
               >
-                {countries.length === 0 && <option value="">Loading…</option>}
+                {countries.length === 0 && <option value="">{t('music.reg.loading')}</option>}
                 {countries.map((c) => (
                   <option key={c.isoCode} value={c.isoCode}>
                     {c.flag} {c.name}
@@ -249,7 +251,7 @@ export default function RegistrationModal({
 
             {/* Phone */}
             <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-white/60">
-              Phone
+              {t('music.reg.phone')}
             </label>
             <div className="mb-4 flex items-center gap-2 rounded-lg border border-white/15 bg-white/5 px-3">
               <Phone size={16} className="text-white/40" />
@@ -273,8 +275,7 @@ export default function RegistrationModal({
                 className="mt-0.5 h-4 w-4 flex-shrink-0 accent-[#39FF14]"
               />
               <span className="text-xs leading-snug text-white/70">
-                I want to receive DINK MUSIC notifications (new shows, drops and events). Optional —
-                you can change this anytime.
+                {t('music.reg.pushConsent')}
               </span>
             </label>
 
@@ -285,7 +286,7 @@ export default function RegistrationModal({
               style={{ backgroundColor: DINK_MUSIC.accentColor, color: DINK_MUSIC.brandColor }}
             >
               {submitting ? <Loader2 size={16} className="animate-spin" /> : <Music size={16} />}
-              {submitting ? 'Please wait…' : 'Register & Listen Free'}
+              {submitting ? t('music.reg.submitting') : t('music.reg.submit')}
             </button>
 
             <button
@@ -296,7 +297,7 @@ export default function RegistrationModal({
               }}
               className="mt-3 w-full text-center text-xs text-white/50 underline-offset-2 hover:text-white/80 hover:underline"
             >
-              Already registered? Recover access from another device
+              {t('music.reg.recoverLink')}
             </button>
           </form>
         )}
@@ -304,7 +305,7 @@ export default function RegistrationModal({
         {view === 'recover' && (
           <form onSubmit={handleRecover} className="px-6 pb-6 pt-4">
             <p className="mb-4 text-center text-sm text-white/70">
-              Enter your email and we&apos;ll restore your access.
+              {t('music.reg.recoverIntro')}
             </p>
             {error && (
               <p className="mb-3 rounded-lg bg-red-500/15 px-3 py-2 text-sm text-red-300">{error}</p>
@@ -327,7 +328,7 @@ export default function RegistrationModal({
               style={{ backgroundColor: DINK_MUSIC.accentColor, color: DINK_MUSIC.brandColor }}
             >
               {submitting ? <Loader2 size={16} className="animate-spin" /> : null}
-              Recover access
+              {t('music.reg.recoverSubmit')}
             </button>
             <button
               type="button"
@@ -337,7 +338,7 @@ export default function RegistrationModal({
               }}
               className="mt-3 w-full text-center text-xs text-white/50 hover:text-white/80 hover:underline"
             >
-              Back to registration
+              {t('music.reg.backToReg')}
             </button>
           </form>
         )}
@@ -345,17 +346,17 @@ export default function RegistrationModal({
         {view === 'sent' && (
           <div className="px-6 pb-7 pt-4 text-center">
             <CheckCircle2 size={44} className="mx-auto mb-3" style={{ color: DINK_MUSIC.accentColor }} />
-            <h3 className="text-lg font-bold text-white">Check your email</h3>
+            <h3 className="text-lg font-bold text-white">{t('music.reg.checkEmail')}</h3>
             <p className="mt-2 text-sm text-white/70">
-              We sent a confirmation link to <strong className="text-white">{email}</strong>. Click it
-              to unlock DINK MUSIC. This window will update automatically once confirmed.
+              {t('music.reg.sentLinkTo')} <strong className="text-white">{email}</strong>.{' '}
+              {t('music.reg.sentUnlock')}
             </p>
 
             {/* Preview-only testing aid (never shown in production). */}
             {previewUrl && (
               <div className="mt-4 rounded-lg border border-dashed border-brand-neon/40 bg-brand-neon/5 p-3 text-left">
                 <p className="mb-1 text-[10px] font-bold uppercase tracking-wide text-brand-neon">
-                  Preview testing only
+                  {t('music.reg.previewOnly')}
                 </p>
                 <a
                   href={previewUrl}
@@ -374,7 +375,7 @@ export default function RegistrationModal({
               }}
               className="mt-5 w-full text-center text-xs text-white/50 hover:text-white/80 hover:underline"
             >
-              Use a different email
+              {t('music.reg.useDifferent')}
             </button>
           </div>
         )}
