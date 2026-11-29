@@ -16,6 +16,7 @@ import {
   isValidEmail,
   toE164,
   trustedLinkOrigin,
+  signPendingClaim,
 } from '@/lib/dink-music/listener';
 import { sendVerificationEmail } from '@/lib/dink-music/email';
 import { rateLimit, clientIp } from '@/lib/dink-music/rate-limit';
@@ -127,6 +128,9 @@ export async function POST(req: NextRequest) {
       emailVerified: false,
       requiresVerification: true,
       message: 'Check your email to confirm your address.',
+      // Cross-context bridge token (iOS installed app ⟷ Safari). Grants nothing
+      // on its own: /claim only issues the cookie once the email is verified.
+      pendingClaim: signPendingClaim(listener.id),
       // Preview-only testing aid; omitted entirely in production.
       ...(previewVerifyUrl ? { previewVerifyUrl } : {}),
     });

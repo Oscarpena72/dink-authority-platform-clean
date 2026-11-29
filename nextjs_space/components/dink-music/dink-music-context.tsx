@@ -294,6 +294,54 @@ export function DinkMusicProvider({ children }: { children: React.ReactNode }) {
     }
   }, [refreshStatus]);
 
+  // Cross-context bridge (iOS installed app ⟷ Safari): on iOS the verification
+  // link opens in Safari, whose verified cookie never reaches the installed app.
+  // If THIS client started a registration it holds a signed pending-claim token
+  // in localStorage; when the app (re)gains focus we ask /claim to issue the
+  // verified cookie HERE if the email has since been verified. This makes the
+  // installed app recognize verification automatically, with no re-registration.
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (listenerVerified) return;
+    let stopped = false;
+    const tryClaim = async () => {
+      let token: string | null = null;
+      try {
+        token = window.localStorage.getItem('dink_music_pending_claim');
+      } catch {
+        /* ignore */
+      }
+      if (!token) return;
+      try {
+        const r = await fetch(`/api/dink-music/claim?t=${encodeURIComponent(token)}`, {
+          cache: 'no-store',
+        });
+        const d = await r.json().catch(() => ({}));
+        if (d.ready && !stopped) {
+          try {
+            window.localStorage.removeItem('dink_music_pending_claim');
+          } catch {
+            /* ignore */
+          }
+          refreshStatus();
+        }
+      } catch {
+        /* ignore — never block playback on the bridge */
+      }
+    };
+    tryClaim();
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') tryClaim();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('focus', tryClaim);
+    return () => {
+      stopped = true;
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('focus', tryClaim);
+    };
+  }, [listenerVerified, refreshStatus]);
+
   const requestPlay = useCallback(() => {
     // Registration gate: first play requires a verified listener. The audio
     // engine itself is untouched — we only decide whether to open() or prompt.

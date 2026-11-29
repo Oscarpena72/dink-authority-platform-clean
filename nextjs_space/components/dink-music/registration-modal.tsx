@@ -21,6 +21,18 @@ interface MusicCountry {
 
 type View = 'form' | 'sent' | 'recover';
 
+/** localStorage key holding the cross-context pending-claim token (iOS bridge). */
+const PENDING_CLAIM_KEY = 'dink_music_pending_claim';
+
+function storePendingClaim(token: unknown) {
+  if (typeof token !== 'string' || !token) return;
+  try {
+    window.localStorage.setItem(PENDING_CLAIM_KEY, token);
+  } catch {
+    /* ignore */
+  }
+}
+
 interface Props {
   open: boolean;
   onClose: () => void;
@@ -74,6 +86,56 @@ export default function RegistrationModal({
     return () => clearInterval(id);
   }, [open, view, refreshStatus]);
 
+  // Cross-context bridge (iOS installed app ⟷ Safari): while waiting on the
+  // "check your email" screen, ask /claim whether THIS client's registration has
+  // been verified in another browser context. On success the server sets the
+  // verified cookie HERE, so the installed app unlocks without re-registering.
+  // Also fires when the app regains focus (the moment the user returns from
+  // Safari). The verify-link redirect flow still works unchanged for same-context.
+  useEffect(() => {
+    if (!open || view !== 'sent') return;
+    let stopped = false;
+    const tryClaim = async () => {
+      let token: string | null = null;
+      try {
+        token = window.localStorage.getItem(PENDING_CLAIM_KEY);
+      } catch {
+        /* ignore */
+      }
+      if (!token) return;
+      try {
+        const r = await fetch(`/api/dink-music/claim?t=${encodeURIComponent(token)}`, {
+          cache: 'no-store',
+        });
+        const d = await r.json().catch(() => ({}));
+        if (d.ready && !stopped) {
+          try {
+            window.localStorage.removeItem(PENDING_CLAIM_KEY);
+          } catch {
+            /* ignore */
+          }
+          refreshStatus();
+          onVerified();
+        }
+      } catch {
+        /* ignore — never block on the bridge */
+      }
+    };
+    const id = setInterval(tryClaim, 6000);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') tryClaim();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('focus', tryClaim);
+    tryClaim();
+    return () => {
+      stopped = true;
+      clearInterval(id);
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('focus', tryClaim);
+    };
+  }, [open, view, refreshStatus, onVerified]);
+
   // When verified, advance.
   useEffect(() => {
     if (open && isVerified) onVerified();
@@ -113,6 +175,7 @@ export default function RegistrationModal({
         onVerified();
         return;
       }
+      storePendingClaim(data.pendingClaim);
       if (data.previewVerifyUrl) setPreviewUrl(data.previewVerifyUrl);
       setView('sent');
     } catch {
@@ -138,6 +201,7 @@ export default function RegistrationModal({
         onVerified();
         return;
       }
+      storePendingClaim(data.pendingClaim);
       if (data.previewVerifyUrl) setPreviewUrl(data.previewVerifyUrl);
       setView('sent');
     } catch {

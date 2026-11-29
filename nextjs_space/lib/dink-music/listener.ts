@@ -69,6 +69,66 @@ export function verifyListenerCookie(value: string | undefined | null): Listener
   return null;
 }
 
+/* ───── Cross-context access bridge (iOS installed app ⟷ Safari) ─────
+ *
+ * On iOS the installed app (PWA standalone) and Safari are SEPARATE cookie
+ * contexts. The emailed verification link always opens in Safari, so the
+ * verified listener cookie set by /verify never reaches the installed app, and
+ * the app keeps asking to register.
+ *
+ * The bridge: the client that STARTED registration keeps a short-lived,
+ * HMAC-signed "pending-claim" token (in its OWN localStorage). After the email
+ * is verified (in any context), that client presents the token to /claim, which
+ * issues the verified cookie IN the client's context — but ONLY if the listener
+ * is already emailVerified. So email ownership remains the one and only gate:
+ * holding a pending-claim token alone unlocks nothing.
+ */
+
+/** Pending-claim tokens are valid for the same window as the verify token. */
+export const PENDING_CLAIM_TTL_MS = 1000 * 60 * 60 * 24; // 24h
+
+interface PendingClaimPayload {
+  lid: string; // listener id
+  p: 'pc'; // purpose marker — kept distinct from the identity cookie payload
+  iat: number; // issued-at (ms) for TTL
+}
+
+/** Sign a pending-claim token for a listener id (HMAC, reuses the app secret). */
+export function signPendingClaim(listenerId: string): string {
+  const body = b64url(
+    JSON.stringify({ lid: listenerId, p: 'pc', iat: Date.now() } as PendingClaimPayload),
+  );
+  const sig = crypto.createHmac('sha256', hmacKey()).update(body).digest();
+  return `${body}.${b64url(sig)}`;
+}
+
+/** Verify a pending-claim token. Returns { lid } if valid & unexpired, else null. */
+export function verifyPendingClaim(value: string | undefined | null): { lid: string } | null {
+  if (!value || !value.includes('.')) return null;
+  const [body, sig] = value.split('.');
+  if (!body || !sig) return null;
+  const expected = crypto.createHmac('sha256', hmacKey()).update(body).digest();
+  let provided: Buffer;
+  try {
+    provided = b64urlDecode(sig);
+  } catch {
+    return null;
+  }
+  if (expected.length !== provided.length || !crypto.timingSafeEqual(expected, provided)) {
+    return null;
+  }
+  try {
+    const parsed = JSON.parse(b64urlDecode(body).toString('utf8'));
+    if (parsed && parsed.p === 'pc' && typeof parsed.lid === 'string' && typeof parsed.iat === 'number') {
+      if (Date.now() - parsed.iat > PENDING_CLAIM_TTL_MS) return null;
+      return { lid: parsed.lid };
+    }
+  } catch {
+    /* ignore */
+  }
+  return null;
+}
+
 /* ───── Email verification tokens (DINK MUSIC own mechanism) ───── */
 
 /** A long random one-time token (raw value is sent to the user, never stored). */

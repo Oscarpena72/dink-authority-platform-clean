@@ -25,6 +25,7 @@ import {
   hashVerifyToken,
   isValidEmail,
   trustedLinkOrigin,
+  signPendingClaim,
 } from '@/lib/dink-music/listener';
 import { sendVerificationEmail } from '@/lib/dink-music/email';
 import { rateLimit, clientIp } from '@/lib/dink-music/rate-limit';
@@ -94,7 +95,10 @@ export async function POST(req: NextRequest) {
     } as Record<string, unknown>;
 
     if (!listener) {
-      return NextResponse.json(uniform);
+      // Uniform shape incl. a pending-claim token bound to a NON-existent id, so
+      // the response is indistinguishable from the real case (no enumeration)
+      // and /claim will simply never report ready for it.
+      return NextResponse.json({ ...uniform, pendingClaim: signPendingClaim(generateVerifyToken()) });
     }
 
     // SECURITY (Section 13): recovery from a new device must PROVE email
@@ -114,7 +118,12 @@ export async function POST(req: NextRequest) {
     });
     const verifyUrl = `${baseUrl(req)}/api/dink-music/verify?token=${rawToken}&e=${encodeURIComponent(email)}`;
     const sent = await sendVerificationEmail({ to: email, verifyUrl });
-    const out: Record<string, unknown> = { ...uniform };
+    const out: Record<string, unknown> = {
+      ...uniform,
+      // Cross-context bridge token: lets the device that asked for recovery pick
+      // up the verified cookie after the emailed link is opened elsewhere.
+      pendingClaim: signPendingClaim(listener.id),
+    };
     if (!EXTERNAL_OPS_ENABLED && sent.previewVerifyUrl) {
       out.previewVerifyUrl = sent.previewVerifyUrl;
     }
