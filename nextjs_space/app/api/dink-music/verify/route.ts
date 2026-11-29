@@ -14,15 +14,16 @@ import {
   LISTENER_COOKIE_MAX_AGE,
   signListenerCookie,
   hashVerifyToken,
+  trustedLinkOrigin,
+  DINK_MUSIC_PRODUCTION_ORIGIN,
 } from '@/lib/dink-music/listener';
 import { rateLimit, clientIp } from '@/lib/dink-music/rate-limit';
 
 export const dynamic = 'force-dynamic';
 
 function redirect(req: NextRequest, status: 'ok' | 'invalid' | 'expired') {
-  const proto = req.headers.get('x-forwarded-proto') || 'https';
-  const host = req.headers.get('host') || 'dinkauthoritymagazine.com';
-  const url = new URL(`${proto}://${host}/`);
+  const origin = trustedLinkOrigin(req.headers.get('host')) || DINK_MUSIC_PRODUCTION_ORIGIN;
+  const url = new URL(`${origin}/`);
   url.searchParams.set('dink_music_verify', status);
   return NextResponse.redirect(url);
 }

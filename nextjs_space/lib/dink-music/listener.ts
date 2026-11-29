@@ -81,6 +81,47 @@ export function hashVerifyToken(raw: string): string {
   return crypto.createHash('sha256').update(raw).digest('hex');
 }
 
+/* ───── Trusted origin for verification / recovery links ───── */
+
+/** The only origin ever used for DINK MUSIC links in production. */
+export const DINK_MUSIC_PRODUCTION_ORIGIN = 'https://www.dinkauthoritymagazine.com';
+
+const HOST_RE = /^[a-z0-9-]+(\.[a-z0-9-]+)*(:\d{1,5})?$/;
+const LOCAL_HOST_RE = /^(localhost|127\.0\.0\.1)(:\d{1,5})?$/;
+
+function normalizeHost(value: string | null | undefined): string | null {
+  const h = (value || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '').replace(/\.$/, '');
+  return h && HOST_RE.test(h) ? h : null;
+}
+
+/**
+ * Origin used to build DINK MUSIC verification/recovery links and the
+ * post-verification redirect. Never derived from NEXTAUTH_URL /
+ * NEXT_PUBLIC_SITE_URL (those may point to another deployment).
+ * - production: always DINK_MUSIC_PRODUCTION_ORIGIN.
+ * - preview: only this deployment's own Vercel hosts (VERCEL_URL /
+ *   VERCEL_BRANCH_URL, set by Vercel). The request Host is used only if it
+ *   matches one of them; otherwise the deployment URL is used.
+ * - local dev: request Host only if it is localhost/127.0.0.1.
+ * Returns null when no trusted origin can be determined (caller must not send a link).
+ */
+export function trustedLinkOrigin(requestHost: string | null | undefined): string | null {
+  const env = process.env.VERCEL_ENV;
+  if (env === 'production') return DINK_MUSIC_PRODUCTION_ORIGIN;
+
+  const host = normalizeHost(requestHost);
+  if (env === 'preview') {
+    const trusted = [process.env.VERCEL_URL, process.env.VERCEL_BRANCH_URL]
+      .map(normalizeHost)
+      .filter((h): h is string => !!h && h.endsWith('.vercel.app'));
+    if (host && trusted.includes(host)) return `https://${host}`;
+    return trusted.length ? `https://${trusted[0]}` : null;
+  }
+
+  if (host && LOCAL_HOST_RE.test(host)) return `http://${host}`;
+  return null;
+}
+
 /* ───── Validation helpers ───── */
 
 export function isValidEmail(email: string): boolean {

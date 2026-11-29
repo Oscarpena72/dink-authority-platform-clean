@@ -18,6 +18,7 @@ import {
   generateVerifyToken,
   hashVerifyToken,
   isValidEmail,
+  trustedLinkOrigin,
 } from '@/lib/dink-music/listener';
 import { sendVerificationEmail } from '@/lib/dink-music/email';
 import { rateLimit, clientIp } from '@/lib/dink-music/rate-limit';
@@ -28,11 +29,9 @@ export const dynamic = 'force-dynamic';
 const VERIFY_TTL_MS = 1000 * 60 * 60 * 24;
 
 function baseUrl(req: NextRequest): string {
-  const envBase = process.env.NEXT_PUBLIC_SITE_URL || process.env.NEXTAUTH_URL;
-  if (envBase) return envBase.replace(/\/$/, '');
-  const proto = req.headers.get('x-forwarded-proto') || 'https';
-  const host = req.headers.get('host') || 'dinkauthoritymagazine.com';
-  return `${proto}://${host}`;
+  const origin = trustedLinkOrigin(req.headers.get('host'));
+  if (!origin) throw new Error('No trusted origin for recovery link');
+  return origin;
 }
 
 export async function GET(req: NextRequest) {
