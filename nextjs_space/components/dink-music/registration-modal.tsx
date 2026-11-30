@@ -410,10 +410,9 @@ export default function RegistrationModal({
         {view === 'sent' && (
           <div className="px-6 pb-7 pt-4 text-center">
             <CheckCircle2 size={44} className="mx-auto mb-3" style={{ color: DINK_MUSIC.accentColor }} />
-            <h3 className="text-lg font-bold text-white">{t('music.reg.checkEmail')}</h3>
+            <h3 className="text-lg font-bold text-white">Check your email!</h3>
             <p className="mt-2 text-sm text-white/70">
-              {t('music.reg.sentLinkTo')} <strong className="text-white">{email}</strong>.{' '}
-              {t('music.reg.sentUnlock')}
+              We&apos;ve sent you a confirmation link. Please check your inbox and spam or junk folder. Confirm your email and return to DINK MUSIC to enjoy free music 24/7.
             </p>
 
             {/* Preview-only testing aid (never shown in production). */}
