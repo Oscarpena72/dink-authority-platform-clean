@@ -9,6 +9,7 @@ import { LOCALE_LABELS, LOCALE_NAMES, Locale } from '@/lib/i18n/translations';
 import type { TranslationKey } from '@/lib/i18n/translations';
 import TikTokIcon from '@/components/icons/tiktok-icon';
 import DinkMusicButton from '@/components/dink-music/dink-music-button';
+import DownloadAppButton from '@/components/pwa/download-app-button';
 
 const NAV_ITEMS: { labelKey: TranslationKey; href: string }[] = [
   { labelKey: 'nav.news', href: '/pickleball/news' },
@@ -166,7 +167,7 @@ export default function Header() {
         {/* Neon accent line at top */}
         <div className="h-[3px] neon-gradient" />
         <div className="max-w-[1400px] mx-auto px-4">
-          <div className="flex items-center py-[14px] gap-4">
+          <div className="flex flex-wrap items-center py-[14px] gap-x-2 gap-y-2 sm:gap-x-4">
             {/* Logo — responsive height, auto width, no background */}
             <Link href="/" className="flex-shrink-0">
               <Image
@@ -179,9 +180,10 @@ export default function Header() {
               />
             </Link>
 
-            {/* DINK MUSIC — prominent button immediately right of the logo (desktop + mobile) */}
-            <div className="ml-1 sm:ml-3 md:ml-4 flex-shrink-0">
+            {/* DINK MUSIC + DOWNLOAD APP HERE — immediately right of the logo (desktop + mobile) */}
+            <div className="ml-1 sm:ml-3 md:ml-4 flex items-center gap-1.5 sm:gap-2.5 flex-shrink-0">
               <DinkMusicButton />
+              <DownloadAppButton />
             </div>
 
             {/* Desktop navigation — collapsed into the single MENU button (hidden at all sizes) */}
