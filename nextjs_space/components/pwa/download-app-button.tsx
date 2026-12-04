@@ -9,9 +9,7 @@ import {
   Smartphone,
   Monitor,
   X,
-  ArrowRight,
   Check,
-  Plus,
 } from 'lucide-react';
 import { useLanguage } from '@/lib/i18n/language-context';
 import type { Locale } from '@/lib/i18n/translations';
@@ -50,7 +48,10 @@ type Copy = {
   installChecking: string;
   installed: string;
   dismissed: string;
-  tapHere: string;
+  exampleLabel: string;
+  iosCaption: string;
+  androidCaption: string;
+  desktopCaption: string;
   ios: string[];
   android: string[];
   desktopChromium: string[];
@@ -70,29 +71,33 @@ const COPY: Record<Locale, Copy> = {
     installChecking: 'Opening installer…',
     installed: 'Installed! Look for the DINK Authority icon.',
     dismissed: 'Installation cancelled. You can try again anytime.',
-    tapHere: 'Tap here',
+    exampleLabel: 'Example image — for reference only',
+    iosCaption: 'This is how the Share icon looks at the bottom of Safari.',
+    androidCaption: 'This is how the three-dot menu looks at the top of Chrome.',
+    desktopCaption: 'This is how the install icon looks in the address bar.',
     ios: [
-      'Open DINK Authority in Safari.',
-      'Tap the Share icon.',
-      'Select Add to Home Screen.',
-      'Tap Add.',
-      'Find the DINK Authority icon on your home screen.',
+      'Make sure you opened this page in Safari (the blue compass icon). Other browsers on iPhone cannot install the app.',
+      'Tap the Share icon — a square with an arrow pointing up — located in the bottom bar of Safari.',
+      'In the menu that opens, scroll down and tap "Add to Home Screen".',
+      'Tap "Add" in the top-right corner to confirm.',
+      'Done! The DINK Authority icon will appear on your home screen, just like any other app. Open it from there.',
     ],
     android: [
-      'Open DINK Authority in Google Chrome.',
-      'Tap INSTALL APP for a direct install when available.',
-      'If it does not appear, tap the browser three-dot menu.',
-      'Select Install app or Add to Home screen.',
-      'Confirm the installation.',
+      'When the green INSTALL APP button appears above, simply tap it — this starts the installation right away.',
+      'In the small window that opens, tap "Install" to confirm.',
+      'If the green button does not appear, open this page in Google Chrome and tap the three-dot menu (⋮) at the top right.',
+      'In that menu, tap "Install app" (it may also say "Add to Home screen").',
+      'Done! The DINK Authority icon will appear on your home screen. Open it from there.',
     ],
     desktopChromium: [
-      'Open DINK Authority in Google Chrome, Edge or Brave.',
-      'Click INSTALL APP, or the install icon in the address bar.',
-      'If it does not appear, open the browser menu and choose Install DINK Authority.',
-      'Confirm to add the app to your desktop.',
+      'When the green INSTALL APP button appears above, click it — this starts the installation right away.',
+      'In the small window that opens, click "Install" to confirm.',
+      'If the green button does not appear, look at the right end of the address bar for a small install icon and click it.',
+      'Still nothing? Open the browser menu (three dots at the top right) and choose "Install DINK Authority".',
+      'Done! The app opens in its own window and is added to your computer. You can also pin it to your taskbar or dock.',
     ],
     desktopUnsupported:
-      'Your current browser may not support installing web apps. For the best experience, open DINK Authority in Google Chrome, Microsoft Edge or Brave.',
+      'Your current browser may not support installing web apps. For the best experience, open DINK Authority in Google Chrome, Microsoft Edge or Brave, then reopen this window.',
     close: 'Close',
   },
   es: {
@@ -106,29 +111,33 @@ const COPY: Record<Locale, Copy> = {
     installChecking: 'Abriendo el instalador…',
     installed: '¡Instalada! Busca el icono de DINK Authority.',
     dismissed: 'Instalación cancelada. Puedes intentarlo cuando quieras.',
-    tapHere: 'Pulsa aquí',
+    exampleLabel: 'Imagen de ejemplo — solo de referencia',
+    iosCaption: 'Así se ve el icono Compartir en la parte inferior de Safari.',
+    androidCaption: 'Así se ve el menú de tres puntos en la parte superior de Chrome.',
+    desktopCaption: 'Así se ve el icono de instalación en la barra de direcciones.',
     ios: [
-      'Abre DINK Authority en Safari.',
-      'Presiona el icono Compartir.',
-      'Selecciona Añadir a pantalla de inicio.',
-      'Presiona Añadir.',
-      'Busca el icono de DINK Authority en tu pantalla de inicio.',
+      'Asegúrate de haber abierto esta página en Safari (el icono de la brújula azul). Otros navegadores del iPhone no pueden instalar la app.',
+      'Presiona el icono Compartir —un cuadrado con una flecha hacia arriba— que está en la barra inferior de Safari.',
+      'En el menú que aparece, desliza hacia abajo y presiona «Añadir a pantalla de inicio».',
+      'Presiona «Añadir» en la esquina superior derecha para confirmar.',
+      '¡Listo! El icono de DINK Authority aparecerá en tu pantalla de inicio, como cualquier otra app. Ábrela desde ahí.',
     ],
     android: [
-      'Abre DINK Authority en Google Chrome.',
-      'Presiona INSTALL APP para iniciar la instalación directa cuando esté disponible.',
-      'Si no aparece la opción, presiona los tres puntos del navegador.',
-      'Selecciona Instalar aplicación o Añadir a pantalla de inicio.',
-      'Confirma la instalación.',
+      'Cuando aparezca arriba el botón verde INSTALL APP, solo presiónalo: la instalación comienza de inmediato.',
+      'En la pequeña ventana que se abre, presiona «Instalar» para confirmar.',
+      'Si el botón verde no aparece, abre esta página en Google Chrome y presiona el menú de tres puntos (⋮) en la esquina superior derecha.',
+      'En ese menú, presiona «Instalar aplicación» (también puede decir «Añadir a pantalla de inicio»).',
+      '¡Listo! El icono de DINK Authority aparecerá en tu pantalla de inicio. Ábrela desde ahí.',
     ],
     desktopChromium: [
-      'Abre DINK Authority en Google Chrome, Edge o Brave.',
-      'Haz clic en INSTALL APP o en el icono de instalación de la barra de direcciones.',
-      'Si no aparece, abre el menú del navegador y elige Instalar DINK Authority.',
-      'Confirma para añadir la app a tu escritorio.',
+      'Cuando aparezca arriba el botón verde INSTALL APP, haz clic en él: la instalación comienza de inmediato.',
+      'En la pequeña ventana que se abre, haz clic en «Instalar» para confirmar.',
+      'Si el botón verde no aparece, mira en el extremo derecho de la barra de direcciones: busca un pequeño icono de instalación y haz clic en él.',
+      '¿Aún nada? Abre el menú del navegador (tres puntos en la esquina superior derecha) y elige «Instalar DINK Authority».',
+      '¡Listo! La app se abre en su propia ventana y queda añadida a tu computadora. También puedes anclarla a la barra de tareas o al dock.',
     ],
     desktopUnsupported:
-      'Es posible que tu navegador actual no permita instalar aplicaciones web. Para la mejor experiencia, abre DINK Authority en Google Chrome, Microsoft Edge o Brave.',
+      'Es posible que tu navegador actual no permita instalar aplicaciones web. Para la mejor experiencia, abre DINK Authority en Google Chrome, Microsoft Edge o Brave y vuelve a abrir esta ventana.',
     close: 'Cerrar',
   },
   pt: {
@@ -142,29 +151,33 @@ const COPY: Record<Locale, Copy> = {
     installChecking: 'Abrindo o instalador…',
     installed: 'Instalado! Procure o ícone do DINK Authority.',
     dismissed: 'Instalação cancelada. Você pode tentar novamente quando quiser.',
-    tapHere: 'Toque aqui',
+    exampleLabel: 'Imagem de exemplo — apenas para referência',
+    iosCaption: 'É assim que o ícone Compartilhar aparece na parte inferior do Safari.',
+    androidCaption: 'É assim que o menu de três pontos aparece na parte superior do Chrome.',
+    desktopCaption: 'É assim que o ícone de instalação aparece na barra de endereços.',
     ios: [
-      'Abra o DINK Authority no Safari.',
-      'Toque no ícone Compartilhar.',
-      'Selecione Adicionar à Tela de Início.',
-      'Toque em Adicionar.',
-      'Encontre o ícone do DINK Authority na sua tela de início.',
+      'Confirme que você abriu esta página no Safari (o ícone da bússola azul). Outros navegadores do iPhone não conseguem instalar o app.',
+      'Toque no ícone Compartilhar —um quadrado com uma seta para cima— na barra inferior do Safari.',
+      'No menu que aparece, deslize para baixo e toque em «Adicionar à Tela de Início».',
+      'Toque em «Adicionar» no canto superior direito para confirmar.',
+      'Pronto! O ícone do DINK Authority aparecerá na sua tela de início, como qualquer outro app. Abra por ali.',
     ],
     android: [
-      'Abra o DINK Authority no Google Chrome.',
-      'Toque em INSTALL APP para a instalação direta quando disponível.',
-      'Se a opção não aparecer, toque nos três pontos do navegador.',
-      'Selecione Instalar aplicativo ou Adicionar à tela de início.',
-      'Confirme a instalação.',
+      'Quando o botão verde INSTALL APP aparecer acima, basta tocá-lo: a instalação começa na hora.',
+      'Na pequena janela que abre, toque em «Instalar» para confirmar.',
+      'Se o botão verde não aparecer, abra esta página no Google Chrome e toque no menu de três pontos (⋮) no canto superior direito.',
+      'Nesse menu, toque em «Instalar aplicativo» (também pode dizer «Adicionar à tela de início»).',
+      'Pronto! O ícone do DINK Authority aparecerá na sua tela de início. Abra por ali.',
     ],
     desktopChromium: [
-      'Abra o DINK Authority no Google Chrome, Edge ou Brave.',
-      'Clique em INSTALL APP ou no ícone de instalação na barra de endereços.',
-      'Se não aparecer, abra o menu do navegador e escolha Instalar DINK Authority.',
-      'Confirme para adicionar o app à sua área de trabalho.',
+      'Quando o botão verde INSTALL APP aparecer acima, clique nele: a instalação começa na hora.',
+      'Na pequena janela que abre, clique em «Instalar» para confirmar.',
+      'Se o botão verde não aparecer, olhe no canto direito da barra de endereços: procure um pequeno ícone de instalação e clique nele.',
+      'Ainda nada? Abra o menu do navegador (três pontos no canto superior direito) e escolha «Instalar DINK Authority».',
+      'Pronto! O app abre em sua própria janela e fica adicionado ao seu computador. Você também pode fixá-lo na barra de tarefas ou no dock.',
     ],
     desktopUnsupported:
-      'Seu navegador atual pode não oferecer suporte à instalação de apps web. Para a melhor experiência, abra o DINK Authority no Google Chrome, Microsoft Edge ou Brave.',
+      'Seu navegador atual pode não oferecer suporte à instalação de apps web. Para a melhor experiência, abra o DINK Authority no Google Chrome, Microsoft Edge ou Brave e reabra esta janela.',
     close: 'Fechar',
   },
 };
@@ -456,32 +469,51 @@ function AppIconOnScreen() {
   );
 }
 
+// --- Illustration frame ----------------------------------------------------
+// Wraps every mock so it reads clearly as a reference image, NOT something the
+// user can tap inside the wizard. Shows an "example / reference only" badge and
+// a short caption describing what the picture represents.
+function IllustrationFrame({
+  label,
+  caption,
+  children,
+}: {
+  label: string;
+  caption: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <figure className="mb-4 rounded-2xl border border-dashed border-white/20 bg-white/5 p-3">
+      <figcaption className="mb-2 text-center text-[10px] font-bold uppercase tracking-wider text-white/40">
+        {label}
+      </figcaption>
+      <div aria-hidden="true" className="pointer-events-none select-none">
+        {children}
+      </div>
+      <p className="mt-2 text-center text-xs leading-snug text-white/60">{caption}</p>
+    </figure>
+  );
+}
+
 function IOSGuide({ copy }: { copy: Copy }) {
   return (
     <div>
-      <PhoneMock>
-        <AppIconOnScreen />
-        {/* Safari bottom bar with highlighted Share */}
-        <div className="mt-2 flex w-full items-center justify-around rounded-lg bg-black/50 px-2 py-1.5">
-          <span className="text-white/35 text-[10px]">‹</span>
-          <span className="text-white/35 text-[10px]">›</span>
-          <span className="relative">
-            <span className="absolute -inset-1.5 animate-ping rounded-full bg-brand-neon/40" />
-            <Share size={18} className="relative text-brand-neon" />
-          </span>
-          <SquarePlus size={16} className="text-white/35" />
-          <span className="text-white/35 text-[12px]">⧉</span>
-        </div>
-        <div className="flex items-center gap-1 text-[9px] font-bold uppercase text-brand-neon">
-          <ArrowRight size={11} className="rotate-90" /> {copy.tapHere}
-        </div>
-      </PhoneMock>
+      <IllustrationFrame label={copy.exampleLabel} caption={copy.iosCaption}>
+        <PhoneMock>
+          <AppIconOnScreen />
+          {/* Safari bottom bar with the Share icon marked (static, non-interactive) */}
+          <div className="mt-2 flex w-full items-center justify-around rounded-lg bg-black/50 px-2 py-1.5">
+            <span className="text-white/35 text-[10px]">‹</span>
+            <span className="text-white/35 text-[10px]">›</span>
+            <span className="rounded-full ring-2 ring-brand-neon/70 p-0.5">
+              <Share size={18} className="text-brand-neon" />
+            </span>
+            <SquarePlus size={16} className="text-white/35" />
+            <span className="text-white/35 text-[12px]">⧉</span>
+          </div>
+        </PhoneMock>
+      </IllustrationFrame>
       <Steps items={copy.ios} />
-      {/* Add to Home Screen row illustration */}
-      <div className="mt-4 flex items-center justify-between rounded-xl border border-white/10 bg-white/5 px-3 py-2.5">
-        <span className="text-sm font-semibold text-white/80">Add to Home Screen</span>
-        <SquarePlus size={18} className="text-brand-neon" />
-      </div>
     </div>
   );
 }
@@ -497,21 +529,6 @@ function AndroidGuide({
 }) {
   return (
     <div>
-      <PhoneMock>
-        {/* Chrome top bar with highlighted three-dot menu */}
-        <div className="mb-2 flex w-full items-center justify-between rounded-lg bg-black/50 px-2 py-1.5">
-          <span className="truncate text-[9px] text-white/50">dinkauthoritymagazine.com</span>
-          <span className="relative">
-            <span className="absolute -inset-1.5 animate-ping rounded-full bg-brand-neon/40" />
-            <EllipsisVertical size={16} className="relative text-brand-neon" />
-          </span>
-        </div>
-        <AppIconOnScreen />
-        <div className="flex items-center gap-1 text-[9px] font-bold uppercase text-brand-neon">
-          <Plus size={11} /> Install app
-        </div>
-      </PhoneMock>
-
       {canNative && (
         <button
           onClick={onNativeInstall}
@@ -520,6 +537,19 @@ function AndroidGuide({
           <Download size={18} /> {copy.installNow}
         </button>
       )}
+
+      <IllustrationFrame label={copy.exampleLabel} caption={copy.androidCaption}>
+        <PhoneMock>
+          {/* Chrome top bar with the three-dot menu marked (static, non-interactive) */}
+          <div className="mb-2 flex w-full items-center justify-between rounded-lg bg-black/50 px-2 py-1.5">
+            <span className="truncate text-[9px] text-white/50">dinkauthoritymagazine.com</span>
+            <span className="rounded-full ring-2 ring-brand-neon/70 p-0.5">
+              <EllipsisVertical size={16} className="text-brand-neon" />
+            </span>
+          </div>
+          <AppIconOnScreen />
+        </PhoneMock>
+      </IllustrationFrame>
 
       <Steps items={copy.android} />
     </div>
@@ -555,14 +585,15 @@ function DesktopGuide({
           <Download size={18} /> {copy.installNow}
         </button>
       )}
-      {/* Address bar install icon illustration */}
-      <div className="mb-4 flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2.5">
-        <span className="flex-1 truncate text-sm text-white/50">dinkauthoritymagazine.com</span>
-        <span className="relative">
-          <span className="absolute -inset-1.5 animate-ping rounded-full bg-brand-neon/40" />
-          <Download size={16} className="relative text-brand-neon" />
-        </span>
-      </div>
+      <IllustrationFrame label={copy.exampleLabel} caption={copy.desktopCaption}>
+        {/* Address bar with the install icon marked (static, non-interactive) */}
+        <div className="flex items-center gap-2 rounded-lg bg-black/40 px-3 py-2.5">
+          <span className="flex-1 truncate text-sm text-white/50">dinkauthoritymagazine.com</span>
+          <span className="rounded-full ring-2 ring-brand-neon/70 p-0.5">
+            <Download size={16} className="text-brand-neon" />
+          </span>
+        </div>
+      </IllustrationFrame>
       <Steps items={copy.desktopChromium} />
     </div>
   );
