@@ -20,27 +20,30 @@ function getBucketConfig() {
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
-    let cloudPath = searchParams.get("path");
     const slug = searchParams.get("slug");
     const id = searchParams.get("id");
 
-    // If no direct path provided, look up from database
+    // SECURITY (H4): never trust a client-supplied S3 path. The object key is
+    // resolved exclusively from the magazine edition in the database, looked up
+    // by slug or id. Any `path` query parameter is intentionally ignored.
+    if (!slug && !id) {
+      return NextResponse.json({ error: "Missing edition slug or id" }, { status: 400 });
+    }
+
+    let edition;
+    if (slug) {
+      edition = await prisma.magazineEdition.findFirst({ where: { slug } });
+    } else if (id) {
+      edition = await prisma.magazineEdition.findUnique({ where: { id } });
+    }
+
+    if (!edition) {
+      return NextResponse.json({ error: "Edition not found" }, { status: 404 });
+    }
+
+    const cloudPath = edition.pdfCloudPath ?? null;
     if (!cloudPath || cloudPath.trim().length === 0) {
-      let edition;
-      if (slug) {
-        edition = await prisma.magazineEdition.findFirst({ where: { slug } });
-      } else if (id) {
-        edition = await prisma.magazineEdition.findUnique({ where: { id } });
-      }
-
-      if (!edition) {
-        return NextResponse.json({ error: "Edition not found" }, { status: 404 });
-      }
-
-      cloudPath = edition.pdfCloudPath ?? null;
-      if (!cloudPath || cloudPath.trim().length === 0) {
-        return NextResponse.json({ error: "No PDF available" }, { status: 404 });
-      }
+      return NextResponse.json({ error: "No PDF available" }, { status: 404 });
     }
 
     const s3 = createS3Client();
